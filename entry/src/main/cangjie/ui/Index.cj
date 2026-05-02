@@ -12,24 +12,46 @@ import ohos_app_cangjie_entry.service.JobService
 @Entry
 @Component
 class MainIndex {
-    // 实例化后端服务，作为单一数据源下发
     @State var backendService: JobService = JobService()
     @State var currentIndex: Int64 = 0
+    @State var isLogged: Bool = false // 记录登录态，默认第一次启动时为 false
+    @State var globalRefreshCounter: Int64 = 0 // 全局刷新触发器
 
     func build() {
-        Tabs(BarPosition.End) {
-            TabContent() {
-                MarketView(service: backendService)
-            }
-            .tabBar("校园集市")
+        if (!isLogged) {
+            // 未登录展示登录界面
+            LoginView(service: backendService, onLoginSuccess: { =>
+                this.isLogged = true
+            })
+        } else {
+            // 已登录展示应用主功能
+            Tabs(BarPosition.End) {
+                TabContent() {
+                    MarketView(
+                        service: backendService,
+                        globalRefreshCounter: this.globalRefreshCounter,
+                        onGlobalRefresh: { => this.globalRefreshCounter++ }
+                    )
+                }
+                .tabBar("校园集市")
 
-            TabContent() {
-                ProfileView(service: backendService)
+                TabContent() {
+                    ProfileView(
+                        service: backendService,
+                        globalRefreshCounter: this.globalRefreshCounter,
+                        onLogout: { =>
+                            this.isLogged = false
+                            this.currentIndex = 0
+                        }
+                    )
+                }
+                .tabBar("个人中心")
             }
-            .tabBar("个人中心")
+            .onChange({ index: Int32 =>
+                this.currentIndex = Int64(index)
+                // 每次切换Tab时强制刷新数据状态
+                this.globalRefreshCounter++
+            })
         }
-        .onChange({ index: Int32 =>
-            this.currentIndex = Int64(index)
-        })
     }
 }

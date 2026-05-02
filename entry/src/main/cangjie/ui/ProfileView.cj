@@ -12,14 +12,21 @@ import ohos_app_cangjie_entry.service.JobService
 @Component
 public class ProfileView {
     var service: JobService
+    @Watch[onGlobalRefreshChanged]
+    @Prop var globalRefreshCounter: Int64
+    var onLogout: () -> Unit // Logout callback
 
     // 新增状态以触发UI刷新
     @State var currentUserName: String = ""
     @State var currentUserIncome: Int64 = 0
-    @State var inputName: String = ""
 
     // 每次显示时刷新数据
     protected override func aboutToAppear() {
+        this.refreshUser()
+    }
+
+    // 监听全局刷新信号，响应来自其他Tab页面的收入增长
+    func onGlobalRefreshChanged(): Unit {
         this.refreshUser()
     }
 
@@ -40,34 +47,30 @@ public class ProfileView {
                 .fontSize(22)
                 .fontWeight(FontWeight.Bold)
 
-            // 注册和切换账号区域
-            Row() {
-                TextInput(text: this.inputName, placeholder: "输入用户名快速切换/注册")
-                    .onChange({ value => this.inputName = value })
-                    .width(60.percent)
-                    .height(40)
-                    .margin(right: 10)
-                
-                Button("切换")
-                    .onClick({ _ => 
-                        if (this.inputName != "") {
-                            this.service.switchUser(this.inputName)
-                            this.refreshUser()
-                            // 重置输入框
-                            this.inputName = ""
-                        }
-                    })
-                    .width(25.percent)
-                    .height(40)
-            }
-            .margin(top: 20)
-            .width(85.percent)
+            // 退出登录按钮
+            Button("切换账号 / 退出登录")
+                .backgroundColor(Color(0xFF4500))
+                .margin(top: 20)
+                .width(85.percent)
+                .height(40)
+                .onClick({ event: ClickEvent =>
+                    this.service.logout()
+                    this.onLogout()
+                })
 
             // 统计数据卡片
             Column() {
-                Text("赚取兼职总收入")
-                    .fontSize(16)
-                    .fontColor(Color(0x666666))
+                Row() {
+                    Text("赚取兼职总收入")
+                        .fontSize(16)
+                        .fontColor(Color(0x666666))
+                    Blank()
+                    Button("刷新")
+                        .height(30)
+                        .backgroundColor(Color(0x32CD32))
+                        .onClick({ _ => this.refreshUser() })
+                }
+                .width(100.percent)
 
                 Text("￥${this.currentUserIncome}")
                     .fontSize(36)

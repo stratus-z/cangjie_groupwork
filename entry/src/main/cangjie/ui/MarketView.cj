@@ -16,6 +16,10 @@ import ohos_app_cangjie_entry.service.JobService
 public class MarketView {
     // 注入后端服务
     var service: JobService
+    @Watch[onGlobalRefreshChanged]
+    @Prop var globalRefreshCounter: Int64
+    var onGlobalRefresh: () -> Unit
+
     @State var jobs: ArrayList<Job> = ArrayList<Job>()
     @State var isPublishing: Bool = false
 
@@ -24,13 +28,18 @@ public class MarketView {
         this.jobs = service.getAllJobs()
     }
 
+    // 观察全局刷新信号
+    func onGlobalRefreshChanged(): Unit {
+        this.jobs = this.service.getAllJobs()
+    }
+
     func build() {
         Column() {
             if (this.isPublishing) {
                 PublishView(
                     onPublish: { title, salary, desc, quota =>
                         this.service.publishJob(title, salary, desc, quota)
-                        this.jobs = this.service.getAllJobs()
+                        this.onGlobalRefresh()
                         this.isPublishing = false
                     },
                     onCancel: { =>
@@ -45,26 +54,52 @@ public class MarketView {
                         .margin(top: 20, bottom: 20)
                     
                     Blank()
+
+                    Button("刷新")
+                        .backgroundColor(Color(0x32CD32))
+                        .margin(right: 10)
+                        .onClick({ _ =>
+                            this.onGlobalRefresh()
+                        })
                     
                     Button("发布需求")
                         .onClick({ _ => this.isPublishing = true })
                         .margin(top: 20, bottom: 20)
                 }.width(90.percent)
 
-                List(space: 15) {
-                    ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
-                        ListItem() {
-                            JobCard(
-                                job: job,
-                                currentUserName: this.service.getUserInfo().name,
-                                onApply: { id => this.handleApply(id) },
-                                onDelete: { id => this.handleDelete(id) }
-                            )
-                        }
-                    })
+                if (this.globalRefreshCounter % 2 == 0) {
+                    List(space: 15) {
+                        ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
+                            ListItem() {
+                                JobCard(
+                                    job: job,
+                                    currentUserName: this.service.getUserInfo().name,
+                                    refreshCounter: this.globalRefreshCounter,
+                                    onApply: { id => this.handleApply(id) },
+                                    onDelete: { id => this.handleDelete(id) }
+                                )
+                            }
+                        })
+                    }
+                    .width(90.percent)
+                    .height(100.percent)
+                } else {
+                    List(space: 15) {
+                        ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
+                            ListItem() {
+                                JobCard(
+                                    job: job,
+                                    currentUserName: this.service.getUserInfo().name,
+                                    refreshCounter: this.globalRefreshCounter,
+                                    onApply: { id => this.handleApply(id) },
+                                    onDelete: { id => this.handleDelete(id) }
+                                )
+                            }
+                        })
+                    }
+                    .width(90.percent)
+                    .height(100.percent)
                 }
-                .width(90.percent)
-                .height(100.percent)
             }
         }
         .width(100.percent)
@@ -75,22 +110,21 @@ public class MarketView {
     private func handleApply(jobId: Int64) {
         let success = this.service.applyForJob(jobId)
         if (success) {
-            // 刷新UI列表
-            this.jobs = this.service.getAllJobs()
+            this.onGlobalRefresh()
         }
     }
 
     // 处理删除岗位
     private func handleDelete(jobId: Int64) {
         this.service.removeJob(jobId)
-        this.jobs = this.service.getAllJobs()
+        this.onGlobalRefresh()
     }
 
     // 模拟发布功能
     private func handlePublish() {
         // 这里只是为了演示，直接硬编码添加一个测试岗位
         this.service.publishJob("代拿快递", 10, "三食堂菜鸟驿站代取", 1)
-        this.jobs = this.service.getAllJobs()
+        this.onGlobalRefresh()
     }
 }
 
@@ -99,6 +133,7 @@ public class MarketView {
 class JobCard {
     let job: Job
     let currentUserName: String
+    let refreshCounter: Int64
     let onApply: (Int64) -> Unit
     let onDelete: (Int64) -> Unit
 

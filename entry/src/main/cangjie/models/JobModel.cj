@@ -16,14 +16,7 @@ public class Job {
     public var totalQuota: Int64
     public var recruited: Int64
 
-    public init(
-        id: Int64,
-        title: String,
-        salary: Int64,
-        desc: String,
-        publisherName: String,
-        totalQuota!: Int64 = 1
-    ) {
+    public init(id: Int64, title: String, salary: Int64, desc: String, publisherName: String, totalQuota!: Int64 = 1) {
         this.id = id
         this.title = title
         this.salary = salary
@@ -38,10 +31,12 @@ public class Job {
 // 用户数据模型
 public class User {
     public var name: String
+    public var password: String  // 新增密码
     public var totalIncome: Int64
 
-    public init(name: String) {
+    public init(name: String, password!: String = "") {
         this.name = name
+        this.password = password
         this.totalIncome = 0
     }
 }
