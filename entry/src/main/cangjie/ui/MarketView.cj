@@ -22,6 +22,7 @@ public class MarketView {
 
     @State var jobs: ArrayList<Job> = ArrayList<Job>()
     @State var isPublishing: Bool = false
+    @State var selectedJob: Option<Job> = Option<Job>.None
 
     protected override func aboutToAppear() {
         // 从后端获取数据
@@ -37,13 +38,27 @@ public class MarketView {
         Column() {
             if (this.isPublishing) {
                 PublishView(
-                    onPublish: { title, salary, desc, quota =>
-                        this.service.publishJob(title, salary, desc, quota)
+                    onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
+                        this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota)
                         this.onGlobalRefresh()
                         this.isPublishing = false
                     },
                     onCancel: { =>
                         this.isPublishing = false
+                    }
+                )
+            } else if (this.selectedJob.isSome()) {
+                JobDetailView(
+                    job: this.selectedJob.getOrThrow(),
+                    currentUserName: this.service.getUserInfo().name,
+                    onBack: { => this.selectedJob = None },
+                    onApply: { id => 
+                        this.handleApply(id)
+                        this.selectedJob = None 
+                    },
+                    onDelete: { id => 
+                        this.handleDelete(id)
+                        this.selectedJob = None 
                     }
                 )
             } else {
@@ -76,7 +91,8 @@ public class MarketView {
                                     currentUserName: this.service.getUserInfo().name,
                                     refreshCounter: this.globalRefreshCounter,
                                     onApply: { id => this.handleApply(id) },
-                                    onDelete: { id => this.handleDelete(id) }
+                                    onDelete: { id => this.handleDelete(id) },
+                                    onClick: { => this.selectedJob = Some(job) }
                                 )
                             }
                         })
@@ -92,7 +108,8 @@ public class MarketView {
                                     currentUserName: this.service.getUserInfo().name,
                                     refreshCounter: this.globalRefreshCounter,
                                     onApply: { id => this.handleApply(id) },
-                                    onDelete: { id => this.handleDelete(id) }
+                                    onDelete: { id => this.handleDelete(id) },
+                                    onClick: { => this.selectedJob = Some(job) }
                                 )
                             }
                         })
@@ -123,7 +140,7 @@ public class MarketView {
     // 模拟发布功能
     private func handlePublish() {
         // 这里只是为了演示，直接硬编码添加一个测试岗位
-        this.service.publishJob("代拿快递", 10, "三食堂菜鸟驿站代取", 1)
+        this.service.publishJob("代拿快递", 10, "三食堂菜鸟驿站代取", "未提供", "三食堂", "随时", 1)
         this.onGlobalRefresh()
     }
 }
@@ -136,6 +153,7 @@ class JobCard {
     let refreshCounter: Int64
     let onApply: (Int64) -> Unit
     let onDelete: (Int64) -> Unit
+    let onClick: () -> Unit
 
     func build() {
         Row() {
@@ -147,10 +165,6 @@ class JobCard {
                     .fontSize(12)
                     .fontColor(Color(0x999999))
                     .margin(top: 2)
-                Text(job.desc)
-                    .fontSize(14)
-                    .fontColor(Color(0x666666))
-                    .margin(top: 5)
             }
             .alignItems(HorizontalAlign.Start)
             .width(60.percent)
@@ -191,5 +205,100 @@ class JobCard {
         .backgroundColor(Color(0xFFFFFF))
         .borderRadius(10)
         .width(100.percent)
+        .onClick({ _ => this.onClick() })
+    }
+}
+@Component
+class JobDetailView {
+    let job: Job
+    let currentUserName: String
+    let onBack: () -> Unit
+    let onApply: (Int64) -> Unit
+    let onDelete: (Int64) -> Unit
+
+    func build() {
+        Column() {
+            Row() {
+                Button("返回")
+                    .onClick({ _ => this.onBack() })
+                    .margin(right: 20)
+                    .backgroundColor(Color(0xAAAAAA))
+
+                Text("需求详情")
+                    .fontSize(24)
+                    .fontWeight(FontWeight.Bold)
+            }
+            .width(100.percent)
+            .margin(top: 20, bottom: 20)
+
+            Column() {
+                Text(job.title)
+                    .fontSize(22)
+                    .fontWeight(FontWeight.Bold)
+                    .margin(bottom: 10)
+
+                Text("发布人: " + job.publisherName)
+                    .fontSize(16)
+                    .fontColor(Color(0x666666))
+                    .margin(bottom: 5)
+
+                Text("薪酬: ￥" + job.salary.toString())
+                    .fontSize(18)
+                    .fontColor(Color(0xFF4500))
+                    .fontWeight(FontWeight.Bold)
+                    .margin(bottom: 5)
+
+                Text("招募进度: " + job.recruited.toString() + " / " + job.totalQuota.toString())
+                    .fontSize(16)
+                    .margin(bottom: 5)
+
+                Text("工作地点: " + if(job.location.size > 0) { job.location } else { "未指定" })
+                    .fontSize(16)
+                    .margin(bottom: 5)
+
+                Text("工作时间: " + if(job.workingTime.size > 0) { job.workingTime } else { "随时" })
+                    .fontSize(16)
+                    .margin(bottom: 5)
+
+                Text("联系方式: " + if(job.contactInfo.size > 0) { job.contactInfo } else { "未提供" })
+                    .fontSize(16)
+                    .margin(bottom: 20)
+
+                Text("需求描述:")
+                    .fontSize(18)
+                    .fontWeight(FontWeight.Medium)
+                    .margin(bottom: 10)
+
+                Text(job.desc)
+                    .fontSize(16)
+                    .fontColor(Color(0x333333))
+                    .margin(bottom: 30)
+
+                Row() {
+                    if (this.job.publisherName == this.currentUserName) {
+                        Button("删除发布")
+                            .width(120)
+                            .height(40)
+                            .margin(right: 15)
+                            .backgroundColor(Color(0xFF6347))
+                            .onClick({ _ => this.onDelete(job.id) })
+                    }
+
+                    Button(if (job.recruited >= job.totalQuota) { "已满员" } else if (this.job.appliedUsers.contains(this.currentUserName)) { "已报名" } else { "报名兼职" })
+                        .width(120)
+                        .height(40)
+                        .enabled(!this.job.appliedUsers.contains(this.currentUserName) && !(job.recruited >= job.totalQuota) && !(this.job.publisherName == this.currentUserName))
+                        .onClick({ _ => this.onApply(job.id) })
+                }
+            }
+            .alignItems(HorizontalAlign.Start)
+            .padding(20)
+            .backgroundColor(Color(0xFFFFFF))
+            .borderRadius(10)
+            .width(90.percent)
+        }
+        .width(100.percent)
+        .height(100.percent)
+        .backgroundColor(Color(0xF5F5F5))
     }
 }

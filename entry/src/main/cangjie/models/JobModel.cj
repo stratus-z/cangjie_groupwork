@@ -12,16 +12,22 @@ public class Job {
     public let salary: Int64
     public let desc: String
     public let publisherName: String
+    public let contactInfo: String
+    public let location: String
+    public let workingTime: String
     public var appliedUsers: ArrayList<String>
     public var totalQuota: Int64
     public var recruited: Int64
 
-    public init(id: Int64, title: String, salary: Int64, desc: String, publisherName: String, totalQuota!: Int64 = 1) {
+    public init(id: Int64, title: String, salary: Int64, desc: String, publisherName: String, contactInfo!: String = "", location!: String = "", workingTime!: String = "", totalQuota!: Int64 = 1) {
         this.id = id
         this.title = title
         this.salary = salary
         this.desc = desc
         this.publisherName = publisherName
+        this.contactInfo = contactInfo
+        this.location = location
+        this.workingTime = workingTime
         this.appliedUsers = ArrayList<String>()
         this.totalQuota = totalQuota
         this.recruited = 0

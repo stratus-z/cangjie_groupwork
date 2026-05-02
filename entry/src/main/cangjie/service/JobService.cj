@@ -83,7 +83,7 @@ public class JobService {
     public func getAllJobs(): ArrayList<Job> {
         let freshList = ArrayList<Job>()
         for (item in this.jobs) {
-            let copy = Job(item.id, item.title, item.salary, item.desc, item.publisherName, totalQuota: item.totalQuota)
+            let copy = Job(item.id, item.title, item.salary, item.desc, item.publisherName, contactInfo: item.contactInfo, location: item.location, workingTime: item.workingTime, totalQuota: item.totalQuota)
             copy.recruited = item.recruited
             for (u in item.appliedUsers) {
                 copy.appliedUsers.append(u)
@@ -128,9 +128,9 @@ public class JobService {
     }
 
     // 用户自己发布需求
-    public func publishJob(title: String, salary: Int64, desc: String, totalQuota: Int64): Bool {
+    public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64): Bool {
         let newId = Int64(this.jobs.size + 1)
-        let job = Job(newId, title, salary, desc, this.currentUser.getOrThrow().name, totalQuota: totalQuota)
+        let job = Job(newId, title, salary, desc, this.currentUser.getOrThrow().name, contactInfo: contactInfo, location: location, workingTime: workingTime, totalQuota: totalQuota)
         this.jobs.append(job)
         return true
     }
