@@ -37,16 +37,24 @@ public class LoginView {
                 .width(300)
                 .onClick({ event: ClickEvent =>
                     if (username.size == 0 || password.size == 0) {
-                        return // 校验空置
+                        return // 校验空值
                     }
                     if (isRegisterMode) {
-                        if (service.registerUser(username, password)) {
-                            this.isRegisterMode = false
-                        }
+                        // 🌟 修改点 1：注册改为异步回调
+                        service.registerUser(username, password, { success =>
+                            if (success) {
+                                // 注册成功后，自动切回登录模式
+                                this.isRegisterMode = false
+                            }
+                        })
                     } else {
-                        if (service.login(username, password)) {
-                            onLoginSuccess()
-                        }
+                        // 🌟 修改点 2：登录改为异步回调
+                        service.login(username, password, { success =>
+                            if (success) {
+                                // 登录成功，调用父组件传进来的闭包函数，触发页面跳转
+                                this.onLoginSuccess()
+                            }
+                        })
                     }
                 })
 

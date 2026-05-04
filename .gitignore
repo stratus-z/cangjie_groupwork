@@ -14,3 +14,5 @@
 **/*.cj.macrocall
 **/ability_mainability_entry.cj
 **/module_**_entry.cj
+/job_backend/target/
+/job_backend/.build-logs/

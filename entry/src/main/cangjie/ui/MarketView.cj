@@ -7,14 +7,13 @@ import ohos.base.*
 import ohos.component.*
 import ohos.state_manage.*
 import ohos.state_macro_manage.*
-import ohos.prompt_action.* // 导入用于 AlertDialog 的相关声明
+import ohos.prompt_action.* 
 import std.collection.*
 import ohos_app_cangjie_entry.models.Job
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
 public class MarketView {
-    // 注入后端服务
     var service: JobService
     @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
@@ -23,15 +22,26 @@ public class MarketView {
     @State var jobs: ArrayList<Job> = ArrayList<Job>()
     @State var isPublishing: Bool = false
     @State var selectedJob: Option<Job> = Option<Job>.None
+    
+    // 🌟 核心修复 1：专门用于精确控制列表 UI 强刷新的触发器
+    @State var uiRefreshTrigger: Int64 = 0 
 
     protected override func aboutToAppear() {
-        // 从后端获取数据
-        this.jobs = service.getAllJobs()
+        this.fetchData()
     }
 
-    // 观察全局刷新信号
+    // 监听全局刷新信号 (比如其他页面发布了新工作)
     func onGlobalRefreshChanged(): Unit {
-        this.jobs = this.service.getAllJobs()
+        this.fetchData()
+    }
+
+    // 🌟 核心修复 2：封装统一的数据获取方法
+    private func fetchData() {
+        this.service.getAllJobs({ list =>
+            this.jobs = list
+            // 必须在“拿到最新数据后”，再让 UI 强制重建！
+            this.uiRefreshTrigger++ 
+        })
     }
 
     func build() {
@@ -39,9 +49,12 @@ public class MarketView {
             if (this.isPublishing) {
                 PublishView(
                     onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
-                        this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota)
-                        this.onGlobalRefresh()
-                        this.isPublishing = false
+                        this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
+                            if (success) {
+                                this.onGlobalRefresh()
+                                this.isPublishing = false
+                            }
+                        })
                     },
                     onCancel: { =>
                         this.isPublishing = false
@@ -74,7 +87,7 @@ public class MarketView {
                         .backgroundColor(Color(0x32CD32))
                         .margin(right: 10)
                         .onClick({ _ =>
-                            this.onGlobalRefresh()
+                            this.fetchData() // 直接调用 fetchData 拉取最新数据
                         })
                     
                     Button("发布需求")
@@ -82,14 +95,15 @@ public class MarketView {
                         .margin(top: 20, bottom: 20)
                 }.width(90.percent)
 
-                if (this.globalRefreshCounter % 2 == 0) {
+                // 🌟 使用专门的 uiRefreshTrigger 进行渲染
+                if (this.uiRefreshTrigger % 2 == 0) {
                     List(space: 15) {
                         ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
                             ListItem() {
                                 JobCard(
                                     job: job,
                                     currentUserName: this.service.getUserInfo().name,
-                                    refreshCounter: this.globalRefreshCounter,
+                                    refreshCounter: this.uiRefreshTrigger,
                                     onApply: { id => this.handleApply(id) },
                                     onDelete: { id => this.handleDelete(id) },
                                     onClick: { => this.selectedJob = Some(job) }
@@ -106,7 +120,7 @@ public class MarketView {
                                 JobCard(
                                     job: job,
                                     currentUserName: this.service.getUserInfo().name,
-                                    refreshCounter: this.globalRefreshCounter,
+                                    refreshCounter: this.uiRefreshTrigger,
                                     onApply: { id => this.handleApply(id) },
                                     onDelete: { id => this.handleDelete(id) },
                                     onClick: { => this.selectedJob = Some(job) }
@@ -123,25 +137,44 @@ public class MarketView {
         .backgroundColor(Color(0xF5F5F5))
     }
 
-    // 处理报名事件，调用后端接口
     private func handleApply(jobId: Int64) {
-        let success = this.service.applyForJob(jobId)
-        if (success) {
-            this.onGlobalRefresh()
+        // 🌟 核心修复 3：乐观更新 (Optimistic Update)
+        // 用户点击报名后，无需等待网络请求，直接在本地假装已经成功，瞬间改变UI！
+        for (i in 0..this.jobs.size) {
+            if (this.jobs[i].id == jobId) {
+                this.jobs[i].recruited += 1
+                this.jobs[i].appliedUsers.append(this.service.getUserInfo().name)
+                break
+            }
         }
+        this.uiRefreshTrigger++ // 立刻刷新本地UI，消除延迟感
+        
+        // 同时在后台默默发送真实的请求给后端
+        this.service.applyForJob(jobId, { success =>
+            if (success) {
+                // 如果后端成功，通知外部（如让个人中心的余额也增加）
+                this.onGlobalRefresh() 
+            } else {
+                // 容错：如果后端网络断开导致失败，则重新拉取真实数据纠正回原来的界面
+                this.fetchData() 
+            }
+        })
     }
 
-    // 处理删除岗位
     private func handleDelete(jobId: Int64) {
-        this.service.removeJob(jobId)
-        this.onGlobalRefresh()
-    }
+        // 🌟 核心修复 4：乐观更新 (立刻在界面上移除该卡片)
+        let newJobs = ArrayList<Job>()
+        for (i in 0..this.jobs.size) {
+            if (this.jobs[i].id != jobId) {
+                newJobs.append(this.jobs[i])
+            }
+        }
+        this.jobs = newJobs
+        this.uiRefreshTrigger++ // 立刻刷新本地UI
 
-    // 模拟发布功能
-    private func handlePublish() {
-        // 这里只是为了演示，直接硬编码添加一个测试岗位
-        this.service.publishJob("代拿快递", 10, "三食堂菜鸟驿站代取", "未提供", "三食堂", "随时", 1)
-        this.onGlobalRefresh()
+        this.service.removeJob(jobId, { =>
+            this.onGlobalRefresh() 
+        })
     }
 }
 
@@ -208,6 +241,7 @@ class JobCard {
         .onClick({ _ => this.onClick() })
     }
 }
+
 @Component
 class JobDetailView {
     let job: Job

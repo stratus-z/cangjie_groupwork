@@ -1,141 +1,197 @@
-/**
+﻿/**
  * Created on 2026/5/1
  */
 package ohos_app_cangjie_entry.service
 
+import ohos.net.http.*   
 import std.collection.*
+import std.convert.*
 import ohos_app_cangjie_entry.models.*
 
 public class JobService {
-    public var jobs: ArrayList<Job>
-    public var currentUser: Option<User> // 默认为 None，表示未登录
-    public var allUsers: ArrayList<User> // 存储所有注册的用户
+    public var currentUser: Option<User> = None
     
-    // 假设引入了 RdbStore 实例
-    // private var rdbStore: RdbStore? = None
-
+    // 模拟器访问电脑本地环境，必须用 10.0.2.2；真机请改为局域网 IP
+    private let baseUrl = "http://10.0.2.2:8080" 
+    
     public init() {
         this.currentUser = None
-        this.jobs = ArrayList<Job>()
-        this.allUsers = ArrayList<User>()
-        // 初始化数据库表结构（在真实环境中在此执行建表 SQL）
-        this.initDatabase()
     }
 
-    private func initDatabase(): Unit {
-        // 例：CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, password TEXT, income INTEGER);
-        // 例：CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, title TEXT, ...);
-        // 此处封装标准 sql 执行
-    }
-
-    // 注册账号
-    public func registerUser(name: String, password: String): Bool {
-        for (u in this.allUsers) {
-            if (u.name == name) {
-                return false // 用户名重复，注册失败
+    // ==========================================
+    // 基础异步网络请求封装
+    // ==========================================
+    private func postAsync(path: String, bodyStr: String, callback: (String) -> Unit): Unit {
+        let httpRequest = createHttp()
+        let url = this.baseUrl + path
+        
+        // 🌟 修复1 & 2：一次性在构造器中完成初始化，并将字符串包裹为 HttpData
+        let options = HttpRequestOptions(
+            method: RequestMethod.POST,
+            extraData: HttpData.STRING_DATA(bodyStr),
+            expectDataType: HttpDataType.STRING
+        )
+        
+        // 🌟 修复3：将 callback 闭包作为第二个参数，options 作为命名参数放在最后
+        httpRequest.request(url, { err, data =>
+            if (err.isNone()) {
+                // 如果没有报错，提取出 response
+                if (let Some(resp) <- data) {
+                    callback(resp.result.toString())
+                } else {
+                    callback("error")
+                }
+            } else {
+                callback("error")
             }
-        }
-        let newUser = User(name, password: password)
-        this.allUsers.append(newUser)
-        return true
+            httpRequest.destroy()
+        }, options: options)
     }
 
-    // 登录验证
-    public func login(name: String, password: String): Bool {
-        for (u in this.allUsers) {
-            if (u.name == name && u.password == password) {
+    private func getAsync(path: String, callback: (String) -> Unit): Unit {
+        let httpRequest = createHttp()
+        let url = this.baseUrl + path
+        
+        // 🌟 同理，一次性在构造器中完成初始化
+        let options = HttpRequestOptions(
+            method: RequestMethod.GET,
+            expectDataType: HttpDataType.STRING
+        )
+        
+        // 🌟 使用正确的传参顺序和解包方式
+        httpRequest.request(url, { err, data =>
+            if (err.isNone()) {
+                if (let Some(resp) <- data) {
+                    callback(resp.result.toString())
+                } else {
+                    callback("error")
+                }
+            } else {
+                callback("error")
+            }
+            httpRequest.destroy()
+        }, options: options)
+    }
+
+    // ==========================================
+    // 业务逻辑全部改为异步回调 (Async Callback)
+    // ==========================================
+
+    public func registerUser(name: String, password: String, onResult: (Bool) -> Unit): Unit {
+        let reqBody = "${name}@@${password}"
+        this.postAsync("/api/register", reqBody, { res =>
+            onResult(res == "success")
+        })
+    }
+
+    public func login(name: String, password: String, onResult: (Bool) -> Unit): Unit {
+        let reqBody = "${name}@@${password}"
+        this.postAsync("/api/login", reqBody, { res =>
+            if (res.startsWith("success")) {
+                let parts = res.split("@@")
+                let u = User(name, password: password)
+                if (parts.size >= 2) {
+                    u.totalIncome = Int64.parse(parts[1])
+                }
                 this.currentUser = Some(u)
-                return true // 匹配成功，登录成功
+                onResult(true)
+            } else {
+                onResult(false)
             }
-        }
-        return false // 失败
+        })
     }
 
-    // 自动重置登录态
     public func logout(): Unit {
         this.currentUser = None
     }
 
-    // 判断是否已登录
     public func isLoggedIn(): Bool {
         return this.currentUser.isSome()
     }
 
-    // 切换账号（如果不存在则自动注册）
-    public func switchUser(name: String): Unit {
-        for (u in this.allUsers) {
-            if (u.name == name) {
-                this.currentUser = u
-                return
-            }
-        }
-        let newUser = User(name)
-        this.allUsers.append(newUser)
-        this.currentUser = newUser
-    }
-
-    // 模拟从数据库拉取列表
-    public func fetchJobsFromDB(): ArrayList<Job> {
-        return this.jobs
-    }
-
-    // 获取所有职位列表，深拷贝返回触发刷新
-    public func getAllJobs(): ArrayList<Job> {
-        let freshList = ArrayList<Job>()
-        for (item in this.jobs) {
-            let copy = Job(item.id, item.title, item.salary, item.desc, item.publisherName, contactInfo: item.contactInfo, location: item.location, workingTime: item.workingTime, totalQuota: item.totalQuota)
-            copy.recruited = item.recruited
-            for (u in item.appliedUsers) {
-                copy.appliedUsers.append(u)
-            }
-            freshList.append(copy)
-        }
-        return freshList
-    }
-
-    // 报名兼职逻辑：自己不能报自己的，且一人只能报一次
-    public func applyForJob(jobId: Int64): Bool {
-        for (job in this.jobs) {
-            if (job.id == jobId) {
-                // 判断逻辑：不能是发布者自己，没报过名，且名额未满
-                if (job.publisherName != this.currentUser.getOrThrow().name && 
-                    !job.appliedUsers.contains(this.currentUser.getOrThrow().name) && 
-                    job.recruited < job.totalQuota) {
-                    
-                    job.recruited++
-                    job.appliedUsers.append(this.currentUser.getOrThrow().name)
-                    // 模拟结算：报名成功即增加预计收入
-                    this.currentUser.getOrThrow().totalIncome += job.salary
-                    return true
+    public func switchUser(name: String, onResult: () -> Unit): Unit {
+        let reqBody = "${name}@@"
+        this.postAsync("/api/switchUser", reqBody, { res =>
+            let u = User(name)
+            if (res.startsWith("success")) {
+                let parts = res.split("@@")
+                if (parts.size >= 2) {
+                    u.totalIncome = Int64.parse(parts[1])
                 }
             }
-        }
-        return false
+            this.currentUser = Some(u)
+            onResult() // 回调通知 UI 刷新
+        })
     }
 
-    // 取消或删除自己发布的招满岗位的逻辑
-    public func removeJob(jobId: Int64): Unit {
-        var indexToRemove = -1
-        for (i in 0..this.jobs.size) {
-            if (this.jobs[i].id == jobId && this.jobs[i].publisherName == this.currentUser.getOrThrow().name) {
-                indexToRemove = i
-                break
+    public func getAllJobs(onResult: (ArrayList<Job>) -> Unit): Unit {
+        this.getAsync("/api/jobs", { res =>
+            let jobsList = ArrayList<Job>()
+            if (res == "error" || res.size == 0) { 
+                onResult(jobsList)
+                return 
             }
-        }
-        if (indexToRemove != -1) {
-            this.jobs.remove(indexToRemove)
-        }
+            
+            let lines = res.split("\n", removeEmpty: true)
+            for (line in lines) {
+                let fields = line.split("@@")
+                if (fields.size >= 10) {
+                    let j = Job(Int64.parse(fields[0]), fields[1], Int64.parse(fields[2]), fields[3], fields[4], contactInfo: fields[5], location: fields[6], workingTime: fields[7], totalQuota: Int64.parse(fields[8]))
+                    j.recruited = Int64.parse(fields[9])
+                    if (fields.size >= 11 && fields[10].size > 0) {
+                        let users = fields[10].split("||", removeEmpty: true)
+                        for (u in users) { j.appliedUsers.append(u) }
+                    }
+                    jobsList.append(j)
+                }
+            }
+            onResult(jobsList)
+        })
     }
 
-    // 用户自己发布需求
-    public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64): Bool {
-        let newId = Int64(this.jobs.size + 1)
-        let job = Job(newId, title, salary, desc, this.currentUser.getOrThrow().name, contactInfo: contactInfo, location: location, workingTime: workingTime, totalQuota: totalQuota)
-        this.jobs.append(job)
-        return true
+    public func applyForJob(jobId: Int64, onResult: (Bool) -> Unit): Unit {
+        if (this.currentUser.isNone()) { 
+            onResult(false)
+            return 
+        }
+        let name = this.currentUser.getOrThrow().name
+        let reqBody = "${jobId}@@${name}"
+        this.postAsync("/api/apply", reqBody, { res =>
+            if (res.startsWith("success")) {
+                let parts = res.split("@@")
+                if (parts.size >= 2) {
+                    this.currentUser.getOrThrow().totalIncome = Int64.parse(parts[1])
+                }
+                onResult(true)
+            } else {
+                onResult(false)
+            }
+        })
     }
 
-    // 获取当前用户信息
+    public func removeJob(jobId: Int64, onResult: () -> Unit): Unit {
+        if (this.currentUser.isNone()) { 
+            onResult()
+            return 
+        }
+        let name = this.currentUser.getOrThrow().name
+        this.postAsync("/api/removeJob", "${jobId}@@${name}", { res =>
+            onResult()
+        })
+    }
+
+    public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64, onResult: (Bool) -> Unit): Unit {
+        if (this.currentUser.isNone()) { 
+            onResult(false)
+            return 
+        }
+        let name = this.currentUser.getOrThrow().name
+        let reqBody = "${title}@@${salary}@@${desc}@@${name}@@${contactInfo}@@${location}@@${workingTime}@@${totalQuota}"
+        this.postAsync("/api/publishJob", reqBody, { res =>
+            onResult(res == "success")
+        })
+    }
+
     public func getUserInfo(): User {
         return this.currentUser.getOrThrow()
     }
