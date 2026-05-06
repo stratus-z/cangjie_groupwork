@@ -139,12 +139,16 @@ func handleConnection(client: TcpSocket) {
             }
         } else if (path == "/api/switchUser" && method == "POST") {
             let parts = body.split("@@")
-            if (parts.size >= 1) {
+            if (parts.size >= 2) {
                 let name = parts[0]
-                if (!users.contains(name)) {
-                    users[name] = User(name)
+                let password = parts[1]
+                if (users.contains(name) && users[name].password == password) {
+                    respBody = "success@@${users[name].totalIncome}"
+                } else {
+                    respBody = "error"
                 }
-                respBody = "success@@${users[name].totalIncome}"
+            } else {
+                respBody = "error"
             }
         } else if (path == "/api/jobs" && method == "GET") {
             let sb = StringBuilder()
