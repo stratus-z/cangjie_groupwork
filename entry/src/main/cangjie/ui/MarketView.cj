@@ -10,6 +10,7 @@ import ohos.state_macro_manage.*
 import ohos.prompt_action.* 
 import std.collection.*
 import ohos_app_cangjie_entry.models.Job
+import ohos_app_cangjie_entry.models.Application
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
@@ -23,23 +24,19 @@ public class MarketView {
     @State var isPublishing: Bool = false
     @State var selectedJob: Option<Job> = Option<Job>.None
     
-    // 🌟 核心修复 1：专门用于精确控制列表 UI 强刷新的触发器
     @State var uiRefreshTrigger: Int64 = 0 
 
     protected override func aboutToAppear() {
         this.fetchData()
     }
 
-    // 监听全局刷新信号 (比如其他页面发布了新工作)
     func onGlobalRefreshChanged(): Unit {
         this.fetchData()
     }
 
-    // 🌟 核心修复 2：封装统一的数据获取方法
     private func fetchData() {
         this.service.getAllJobs({ list =>
             this.jobs = list
-            // 必须在“拿到最新数据后”，再让 UI 强制重建！
             this.uiRefreshTrigger++ 
         })
     }
@@ -65,8 +62,8 @@ public class MarketView {
                     job: this.selectedJob.getOrThrow(),
                     currentUserName: this.service.getUserInfo().name,
                     onBack: { => this.selectedJob = None },
-                    onApply: { id => 
-                        this.handleApply(id)
+                    onApply: { id, contact => 
+                        this.handleApply(id, contact)
                         this.selectedJob = None 
                     },
                     onDelete: { id => 
@@ -90,7 +87,7 @@ public class MarketView {
                         .fontColor(Color(0x32CD32))
                         .margin(right: 10)
                         .onClick({ _ =>
-                            this.fetchData() // 直接调用 fetchData 拉取最新数据
+                            this.fetchData()
                         })
                     
                     Button("发布需求")
@@ -98,7 +95,6 @@ public class MarketView {
                         .margin(top: 20, bottom: 20)
                 }.width(90.percent)
 
-                // 🌟 使用专门的 uiRefreshTrigger 进行渲染
                 if (this.uiRefreshTrigger % 2 == 0) {
                     List(space: 15) {
                         ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
@@ -107,16 +103,16 @@ public class MarketView {
                                     job: job,
                                     currentUserName: this.service.getUserInfo().name,
                                     refreshCounter: this.uiRefreshTrigger,
-                                    onApply: { id => this.handleApply(id) },
+                                    onApply: { id, contact => this.handleApply(id, contact) },
                                     onDelete: { id => this.handleDelete(id) },
-                                    onClick: { => this.selectedJob = Some(job) }
+                                    onCardClick: { => this.selectedJob = Some(job) }
                                 )
                             }
                         })
                     }
                     .width(90.percent)
-                    .layoutWeight(1) // 使用 layoutWeight(1) 使其自动占据剩余空间
-                    .padding(bottom: 10) // 轻微留白即可
+                    .layoutWeight(1) 
+                    .padding(bottom: 10)
                 } else {
                     List(space: 15) {
                         ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
@@ -125,9 +121,9 @@ public class MarketView {
                                     job: job,
                                     currentUserName: this.service.getUserInfo().name,
                                     refreshCounter: this.uiRefreshTrigger,
-                                    onApply: { id => this.handleApply(id) },
+                                    onApply: { id, contact => this.handleApply(id, contact) },
                                     onDelete: { id => this.handleDelete(id) },
-                                    onClick: { => this.selectedJob = Some(job) }
+                                    onCardClick: { => this.selectedJob = Some(job) }
                                 )
                             }
                         })
@@ -143,32 +139,25 @@ public class MarketView {
         .backgroundColor(Color(0xF5F5F5))
     }
 
-    private func handleApply(jobId: Int64) {
-        // 🌟 核心修复 3：乐观更新 (Optimistic Update)
-        // 用户点击报名后，无需等待网络请求，直接在本地假装已经成功，瞬间改变UI！
+    private func handleApply(jobId: Int64, contact: String) {
         for (i in 0..this.jobs.size) {
             if (this.jobs[i].id == jobId) {
-                this.jobs[i].recruited += 1
-                this.jobs[i].appliedUsers.append(this.service.getUserInfo().name)
+                this.jobs[i].applications.append(Application(this.service.getUserInfo().name, contact, "pending"))
                 break
             }
         }
-        this.uiRefreshTrigger++ // 立刻刷新本地UI，消除延迟感
+        this.uiRefreshTrigger++ 
         
-        // 同时在后台默默发送真实的请求给后端
-        this.service.applyForJob(jobId, { success =>
+        this.service.applyForJob(jobId, contact, { success =>
             if (success) {
-                // 如果后端成功，通知外部（如让个人中心的余额也增加）
                 this.onGlobalRefresh() 
             } else {
-                // 容错：如果后端网络断开导致失败，则重新拉取真实数据纠正回原来的界面
                 this.fetchData() 
             }
         })
     }
 
     private func handleDelete(jobId: Int64) {
-        // 🌟 核心修复 4：乐观更新 (立刻在界面上移除该卡片)
         let newJobs = ArrayList<Job>()
         for (i in 0..this.jobs.size) {
             if (this.jobs[i].id != jobId) {
@@ -176,7 +165,7 @@ public class MarketView {
             }
         }
         this.jobs = newJobs
-        this.uiRefreshTrigger++ // 立刻刷新本地UI
+        this.uiRefreshTrigger++ 
 
         this.service.removeJob(jobId, { =>
             this.onGlobalRefresh() 
@@ -187,12 +176,24 @@ public class MarketView {
 // 独立的商品(职位)卡片组件
 @Component
 class JobCard {
-    let job: Job
-    let currentUserName: String
-    let refreshCounter: Int64
-    let onApply: (Int64) -> Unit
-    let onDelete: (Int64) -> Unit
-    let onClick: () -> Unit
+    var job: Job
+    var currentUserName: String
+    var refreshCounter: Int64
+    var onApply: (Int64, String) -> Unit
+    var onDelete: (Int64) -> Unit
+    var onCardClick: () -> Unit
+
+    // 计算按钮文本 (抽取逻辑，避免在 build 内部出现 let)
+    func getBtnText(): String {
+        for (a in job.applications) {
+            if (a.name == currentUserName) { 
+                if (a.status == "approved") { return "已通过" }
+                return "待审核" 
+            }
+        }
+        if (job.recruited >= job.totalQuota) { return "已满" }
+        return "报名"
+    }
 
     func build() {
         Row() {
@@ -228,13 +229,13 @@ class JobCard {
                             .backgroundColor(Color(0xFF6347))
                             .onClick({ _ => onDelete(job.id) })
                     }
-
-                    Button(if (job.recruited >= job.totalQuota) { "已满" } else if (this.job.appliedUsers.contains(this.currentUserName)) { "已报" } else { "报名" })
-                        .width(60)
+                    
+                    // 🌟 修复点：直接调用方法，不在 Row() 里面定义 let
+                    Button(this.getBtnText())
+                        .width(70)
                         .height(30)
                         .margin(top: 10)
-                        .enabled(!this.job.appliedUsers.contains(this.currentUserName) && !(job.recruited >= job.totalQuota) && !(this.job.publisherName == this.currentUserName))
-                        .onClick({ _ => onApply(job.id) })
+                        .enabled(false) 
                 }
             }
             .alignItems(HorizontalAlign.End)
@@ -244,17 +245,44 @@ class JobCard {
         .backgroundColor(Color(0xFFFFFF))
         .borderRadius(10)
         .width(100.percent)
-        .onClick({ _ => this.onClick() })
+        .onClick({ _ => this.onCardClick() })
     }
 }
 
 @Component
 class JobDetailView {
-    let job: Job
-    let currentUserName: String
-    let onBack: () -> Unit
-    let onApply: (Int64) -> Unit
-    let onDelete: (Int64) -> Unit
+    var job: Job
+    var currentUserName: String
+    var onBack: () -> Unit
+    var onApply: (Int64, String) -> Unit
+    var onDelete: (Int64) -> Unit
+
+    @State var applyContact: String = ""
+
+    // 🌟 修复点：将计算逻辑抽取成类的私有方法
+    private func getApplyStatus(): String {
+        for (a in this.job.applications) {
+            if (a.name == this.currentUserName) { return a.status }
+        }
+        return ""
+    }
+
+    private func isApplied(): Bool {
+        return this.getApplyStatus().size > 0
+    }
+
+    private func isFull(): Bool {
+        return this.job.recruited >= this.job.totalQuota
+    }
+
+    private func getSubmitBtnText(): String {
+        if (this.isFull()) { return "已满员" }
+        let status = this.getApplyStatus()
+        if (status.size > 0) {
+            if (status == "approved") { return "已通过" } else { return "待审核" }
+        }
+        return "提交报名"
+    }
 
     func build() {
         Column() {
@@ -300,7 +328,7 @@ class JobDetailView {
                     .fontSize(16)
                     .margin(bottom: 5)
 
-                Text("联系方式: " + if(job.contactInfo.size > 0) { job.contactInfo } else { "未提供" })
+                Text("发布者联系方式: " + if(job.contactInfo.size > 0) { job.contactInfo } else { "未提供" })
                     .fontSize(16)
                     .margin(bottom: 20)
 
@@ -314,6 +342,22 @@ class JobDetailView {
                     .fontColor(Color(0x333333))
                     .margin(bottom: 30)
 
+                if (this.job.publisherName != this.currentUserName) {
+                    // 🌟 修复点：直接调用判断方法
+                    if (this.isApplied()) {
+                        Text("当前状态: " + if(this.getApplyStatus() == "approved"){ "已通过" } else { "待审核" })
+                            .fontSize(16)
+                            .fontColor(Color(0xFF4500))
+                            .margin(bottom: 20)
+                    } else {
+                        TextInput(placeholder: "请输入您的联系方式(微信号/手机号)", text: this.applyContact)
+                            .onChange({ val => this.applyContact = val })
+                            .width(100.percent)
+                            .height(50)
+                            .margin(bottom: 20)
+                    }
+                }
+
                 Row() {
                     if (this.job.publisherName == this.currentUserName) {
                         Button("删除发布")
@@ -324,11 +368,13 @@ class JobDetailView {
                             .onClick({ _ => this.onDelete(job.id) })
                     }
 
-                    Button(if (job.recruited >= job.totalQuota) { "已满员" } else if (this.job.appliedUsers.contains(this.currentUserName)) { "已报名" } else { "报名兼职" })
+                    // 🌟 修复点：移除了原本在这里的 let 语句，直接调用属性
+                    Button(this.getSubmitBtnText())
                         .width(120)
                         .height(40)
-                        .enabled(!this.job.appliedUsers.contains(this.currentUserName) && !(job.recruited >= job.totalQuota) && !(this.job.publisherName == this.currentUserName))
-                        .onClick({ _ => this.onApply(job.id) })
+                        // 逻辑判断直接调用分离好的方法
+                        .enabled(!this.isApplied() && !this.isFull() && (this.job.publisherName != this.currentUserName) && this.applyContact.size > 0)
+                        .onClick({ _ => this.onApply(job.id, this.applyContact) })
                 }
             }
             .alignItems(HorizontalAlign.Start)

@@ -139,8 +139,13 @@ public class JobService {
                     let j = Job(Int64.parse(fields[0]), fields[1], Int64.parse(fields[2]), fields[3], fields[4], contactInfo: fields[5], location: fields[6], workingTime: fields[7], totalQuota: Int64.parse(fields[8]))
                     j.recruited = Int64.parse(fields[9])
                     if (fields.size >= 11 && fields[10].size > 0) {
-                        let users = fields[10].split("||", removeEmpty: true)
-                        for (u in users) { j.appliedUsers.append(u) }
+                        let apps = fields[10].split("||", removeEmpty: true)
+                        for (a in apps) {
+                            let appParts = a.split(";;", removeEmpty: true)
+                            if (appParts.size >= 3) {
+                                j.applications.append(Application(appParts[0], appParts[1], appParts[2]))
+                            }
+                        }
                     }
                     jobsList.append(j)
                 }
@@ -149,23 +154,30 @@ public class JobService {
         })
     }
 
-    public func applyForJob(jobId: Int64, onResult: (Bool) -> Unit): Unit {
+    public func applyForJob(jobId: Int64, contact: String, onResult: (Bool) -> Unit): Unit {
         if (this.currentUser.isNone()) { 
             onResult(false)
             return 
         }
         let name = this.currentUser.getOrThrow().name
-        let reqBody = "${jobId}@@${name}"
+        let reqBody = "${jobId}@@${name}@@${contact}"
         this.postAsync("/api/apply", reqBody, { res =>
             if (res.startsWith("success")) {
-                let parts = res.split("@@")
-                if (parts.size >= 2) {
-                    this.currentUser.getOrThrow().totalIncome = Int64.parse(parts[1])
-                }
                 onResult(true)
             } else {
                 onResult(false)
             }
+        })
+    }
+
+    public func decideApplication(jobId: Int64, applicantName: String, decision: String, onResult: (Bool) -> Unit): Unit {
+        if (this.currentUser.isNone()) { 
+            onResult(false)
+            return 
+        }
+        let reqBody = "${jobId}@@${applicantName}@@${decision}"
+        this.postAsync("/api/decideApplication", reqBody, { res =>
+            onResult(res.startsWith("success"))
         })
     }
 

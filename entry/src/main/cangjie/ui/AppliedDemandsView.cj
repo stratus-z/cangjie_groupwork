@@ -9,6 +9,7 @@ import ohos.state_manage.*
 import ohos.state_macro_manage.*
 import std.collection.*
 import ohos_app_cangjie_entry.models.Job
+import ohos_app_cangjie_entry.models.Application
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
@@ -36,7 +37,11 @@ public class AppliedDemandsView {
             let filteredJobs = ArrayList<Job>()
             let userName = this.service.getUserInfo().name
             for (job in list) {
-                if (job.appliedUsers.contains(userName)) {
+                var applied = false
+                for (a in job.applications) {
+                    if (a.name == userName) { applied = true; break }
+                }
+                if (applied) {
                     filteredJobs.append(job)
                 }
             }
@@ -52,7 +57,7 @@ public class AppliedDemandsView {
                     job: this.selectedJob.getOrThrow(),
                     currentUserName: this.service.getUserInfo().name,
                     onBack: { => this.selectedJob = None },
-                    onApply: { id => this.selectedJob = None },
+                    onApply: { id, contact => this.selectedJob = None },
                     onDelete: { id => this.selectedJob = None }
                 )
             } else {
@@ -93,9 +98,9 @@ public class AppliedDemandsView {
                                         job: job,
                                         currentUserName: this.service.getUserInfo().name,
                                         refreshCounter: this.uiRefreshTrigger,
-                                        onApply: { id => }, // 已屏蔽
+                                        onApply: { id, contact => }, // 已屏蔽
                                         onDelete: { id => }, // 已屏蔽
-                                        onClick: { => this.selectedJob = Some(job) }
+                                        onCardClick: { => this.selectedJob = Some(job) }
                                     )
                                 }
                             })
@@ -120,9 +125,9 @@ public class AppliedDemandsView {
                                         job: job,
                                         currentUserName: this.service.getUserInfo().name,
                                         refreshCounter: this.uiRefreshTrigger,
-                                        onApply: { id => }, // 已屏蔽
+                                        onApply: { id, contact => }, // 已屏蔽
                                         onDelete: { id => }, // 已屏蔽
-                                        onClick: { => this.selectedJob = Some(job) }
+                                        onCardClick: { => this.selectedJob = Some(job) }
                                     )
                                 }
                             })

@@ -16,6 +16,18 @@ class User {
     }
 }
 
+class Application {
+    let name: String
+    let contactInfo: String
+    var status: String // "pending", "approved"
+
+    init(name: String, contactInfo: String, status!: String = "pending") {
+        this.name = name
+        this.contactInfo = contactInfo
+        this.status = status
+    }
+}
+
 class Job {
     let id: Int64
     let title: String
@@ -25,7 +37,7 @@ class Job {
     let contactInfo: String
     let location: String
     let workingTime: String
-    var appliedUsers: ArrayList<String> = ArrayList<String>()
+    var applications: ArrayList<Application> = ArrayList<Application>()
     var totalQuota: Int64
     var recruited: Int64 = 0
 
@@ -154,9 +166,10 @@ func handleConnection(client: TcpSocket) {
             let sb = StringBuilder()
             for (j in jobs) {
                 sb.append("${j.id}@@${j.title}@@${j.salary}@@${j.desc}@@${j.publisherName}@@${j.contactInfo}@@${j.location}@@${j.workingTime}@@${j.totalQuota}@@${j.recruited}@@")
-                for (i in 0..j.appliedUsers.size) {
-                    sb.append(j.appliedUsers[i])
-                    if (i < j.appliedUsers.size - 1) {
+                for (i in 0..j.applications.size) {
+                    let app = j.applications[i]
+                    sb.append("${app.name};;${app.contactInfo};;${app.status}")
+                    if (i < j.applications.size - 1) {
                         sb.append("||")
                     }
                 }
@@ -165,9 +178,10 @@ func handleConnection(client: TcpSocket) {
             respBody = sb.toString()
         } else if (path == "/api/apply" && method == "POST") {
             let parts = body.split("@@")
-            if (parts.size >= 2) {
+            if (parts.size >= 3) {
                 let jobId = Int64.parse(parts[0])
                 let name = parts[1]
+                let contact = parts[2]
                 var foundJob: Option<Job> = None
                 for (j in jobs) {
                     if (j.id == jobId) {
@@ -177,17 +191,66 @@ func handleConnection(client: TcpSocket) {
                 }
                 if (foundJob.isSome()) {
                     let j = foundJob.getOrThrow()
-                    if (!j.appliedUsers.contains(name) && j.recruited < j.totalQuota) {
-                        j.appliedUsers.add(name)
-                        j.recruited += 1
-                        if (users.contains(name)) {
-                            users[name].totalIncome += j.salary
-                        } else {
-                            let u = User(name)
-                            u.totalIncome = j.salary
-                            users[name] = u
+                    var alreadyApplied = false
+                    for (app in j.applications) {
+                        if (app.name == name) {
+                            alreadyApplied = true
+                            break
                         }
-                        respBody = "success@@${users[name].totalIncome}"
+                    }
+                    if (!alreadyApplied && j.recruited < j.totalQuota) {
+                        j.applications.add(Application(name, contact))
+                        respBody = "success"
+                    } else {
+                        respBody = "error"
+                    }
+                } else {
+                    respBody = "error"
+                }
+            } else {
+                respBody = "error"
+            }
+        } else if (path == "/api/decideApplication" && method == "POST") {
+            let parts = body.split("@@")
+            if (parts.size >= 3) {
+                let jobId = Int64.parse(parts[0])
+                let applicantName = parts[1]
+                let decision = parts[2] // "approve" or "reject"
+                var foundJob: Option<Job> = None
+                for (j in jobs) {if (j.id == jobId) {foundJob = Some(j); break}}
+                if (foundJob.isSome()) {
+                    let j = foundJob.getOrThrow()
+                    var appNode: Option<Application> = None
+                    var appIdx = -1
+                    for (i in 0..j.applications.size) {
+                        if (j.applications[i].name == applicantName) {
+                            appNode = Some(j.applications[i])
+                            appIdx = i
+                            break
+                        }
+                    }
+                    if (appNode.isSome() && appNode.getOrThrow().status == "pending") {
+                        if (decision == "approve") {
+                            if (j.recruited < j.totalQuota) {
+                                appNode.getOrThrow().status = "approved"
+                                j.recruited += 1
+                                if (users.contains(applicantName)) {
+                                    users[applicantName].totalIncome += j.salary
+                                } else {
+                                    let u = User(applicantName)
+                                    u.totalIncome = j.salary
+                                    users[applicantName] = u
+                                }
+                                respBody = "success"
+                            } else {
+                                respBody = "error"
+                            }
+                        } else if (decision == "reject") {
+                            j.applications.remove(appIdx..appIdx+1)
+                            respBody = "success"
+                        } else {
+                            respBody = "error"
+                        }
                     } else {
                         respBody = "error"
                     }
