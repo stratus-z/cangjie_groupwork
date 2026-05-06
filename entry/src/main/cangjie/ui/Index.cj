@@ -42,7 +42,8 @@ class MainIndex {
                         onLogout: { =>
                             this.isLogged = false
                             this.currentIndex = 0
-                        }
+                        },
+                        onGlobalRefresh: { => this.globalRefreshCounter++ }
                     )
                 }
                 .tabBar("个人中心")

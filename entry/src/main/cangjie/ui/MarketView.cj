@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Created on 2026/5/1
  */
 package ohos_app_cangjie_entry.ui
@@ -83,8 +83,11 @@ public class MarketView {
                     
                     Blank()
 
-                    Button("刷新")
-                        .backgroundColor(Color(0x32CD32))
+                    Button("↻")
+                        .fontSize(20)
+                        .fontWeight(FontWeight.Bold)
+                        .backgroundColor(Color.TRANSPARENT)
+                        .fontColor(Color(0x32CD32))
                         .margin(right: 10)
                         .onClick({ _ =>
                             this.fetchData() // 直接调用 fetchData 拉取最新数据
@@ -112,7 +115,8 @@ public class MarketView {
                         })
                     }
                     .width(90.percent)
-                    .height(100.percent)
+                    .layoutWeight(1) // 使用 layoutWeight(1) 使其自动占据剩余空间
+                    .padding(bottom: 10) // 轻微留白即可
                 } else {
                     List(space: 15) {
                         ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
@@ -129,11 +133,13 @@ public class MarketView {
                         })
                     }
                     .width(90.percent)
-                    .height(100.percent)
+                    .layoutWeight(1)
+                    .padding(bottom: 10)
                 }
             }
         }
         .width(100.percent)
+        .height(100.percent)
         .backgroundColor(Color(0xF5F5F5))
     }
 
@@ -253,7 +259,7 @@ class JobDetailView {
     func build() {
         Column() {
             Row() {
-                Button("返回")
+                Button("←")
                     .onClick({ _ => this.onBack() })
                     .margin(right: 20)
                     .backgroundColor(Color(0xAAAAAA))
