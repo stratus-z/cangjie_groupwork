@@ -16,3 +16,8 @@
 **/module_**_entry.cj
 /job_backend/target/
 /job_backend/.build-logs/
+.agents
+AGENTS.md
+skills-lock.json
+.nvim.lua
+job_backend/.cache
