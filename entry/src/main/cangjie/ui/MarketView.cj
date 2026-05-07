@@ -7,8 +7,9 @@ import ohos.base.*
 import ohos.component.*
 import ohos.state_manage.*
 import ohos.state_macro_manage.*
-import ohos.prompt_action.* 
 import std.collection.*
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.models.Job
 import ohos_app_cangjie_entry.models.Application
 import ohos_app_cangjie_entry.service.JobService
@@ -18,13 +19,20 @@ public class MarketView {
     var service: JobService
     @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
+    @Watch[onPublishTriggerChanged]
+    @Prop var publishTrigger: Int64
     var onGlobalRefresh: () -> Unit
+    var onPublishVisibilityChange: (Bool) -> Unit
 
     @State var jobs: ArrayList<Job> = ArrayList<Job>()
     @State var isPublishing: Bool = false
+    @State var publishSheetTranslateY: Int64 = 1200
     @State var selectedJob: Option<Job> = Option<Job>.None
     
     @State var uiRefreshTrigger: Int64 = 0 
+    @State var isRefreshing: Bool = false
+    @State var message: String = ""
+    @State var isError: Bool = false
 
     protected override func aboutToAppear() {
         this.fetchData()
@@ -34,115 +42,166 @@ public class MarketView {
         this.fetchData()
     }
 
+    func onPublishTriggerChanged(): Unit {
+        if (this.isPublishing) {
+            // 已经打开时重复点击“发布需求”，保持弹层可见并回到展开位置
+            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+                this.publishSheetTranslateY = 0
+            })
+            return
+        }
+        this.openPublishSheet()
+    }
+
+    private func openPublishSheet() {
+        this.selectedJob = None
+        this.message = ""
+        this.isError = false
+        this.publishSheetTranslateY = 1200
+        this.isPublishing = true
+        this.onPublishVisibilityChange(true)
+    }
+
+    private func closePublishSheet() {
+        animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
+            this.isPublishing = false
+            this.publishSheetTranslateY = 1200
+            this.onPublishVisibilityChange(false)
+        }), { =>
+            this.publishSheetTranslateY = 1200
+        })
+    }
+
     private func fetchData() {
         this.service.getAllJobs({ list =>
             this.jobs = list
             this.uiRefreshTrigger++ 
+            if (this.isRefreshing) {
+                Timer.once(Duration.millisecond * 420, { =>
+                    this.isRefreshing = false
+                })
+            } else {
+                this.isRefreshing = false
+            }
+            if (list.size == 0 && this.service.getLastError().size > 0) {
+                this.isError = true
+                this.message = this.service.getLastError()
+            }
         })
     }
 
     func build() {
         Column() {
-            if (this.isPublishing) {
-                PublishView(
-                    onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
-                        this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
-                            if (success) {
-                                this.onGlobalRefresh()
-                                this.isPublishing = false
-                            }
-                        })
-                    },
-                    onCancel: { =>
-                        this.isPublishing = false
-                    }
-                )
-            } else if (this.selectedJob.isSome()) {
+            if (this.selectedJob.isSome()) {
                 JobDetailView(
                     job: this.selectedJob.getOrThrow(),
-                    currentUserName: this.service.getUserInfo().name,
+                    currentUserName: this.service.getCurrentUserName(),
                     onBack: { => this.selectedJob = None },
-                    onApply: { id, contact => 
+                    onApply: { id, contact =>
                         this.handleApply(id, contact)
-                        this.selectedJob = None 
+                        this.selectedJob = None
                     },
-                    onDelete: { id => 
+                    onDelete: { id =>
                         this.handleDelete(id)
-                        this.selectedJob = None 
+                        this.selectedJob = None
                     }
                 )
             } else {
-                Row() {
-                    Text("校园兼职集市")
-                        .fontSize(24)
-                        .fontWeight(FontWeight.Bold)
-                        .margin(top: 20, bottom: 20)
-                    
-                    Blank()
+                Stack(Alignment.Bottom) {
+                    Column() {
+                        Row() {
+                            Text("校园兼职集市")
+                                .fontSize(24)
+                                .fontWeight(FontWeight.Bold)
+                                .margin(top: 20, bottom: 20)
 
-                    Button("↻")
-                        .fontSize(20)
-                        .fontWeight(FontWeight.Bold)
-                        .backgroundColor(Color.TRANSPARENT)
-                        .fontColor(Color(0x32CD32))
-                        .margin(right: 10)
-                        .onClick({ _ =>
-                            this.fetchData()
-                        })
-                    
-                    Button("发布需求")
-                        .onClick({ _ => this.isPublishing = true })
-                        .margin(top: 20, bottom: 20)
-                }.width(90.percent)
+                            Blank()
+                        }.width(90.percent)
 
-                if (this.uiRefreshTrigger % 2 == 0) {
-                    List(space: 15) {
-                        ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
-                            ListItem() {
-                                JobCard(
-                                    job: job,
-                                    currentUserName: this.service.getUserInfo().name,
-                                    refreshCounter: this.uiRefreshTrigger,
-                                    onApply: { id, contact => this.handleApply(id, contact) },
-                                    onDelete: { id => this.handleDelete(id) },
-                                    onCardClick: { => this.selectedJob = Some(job) }
-                                )
+                        StatusMessageView(message: this.message, isError: this.isError)
+
+                        Refresh(RefreshParams(refreshing: this.isRefreshing)) {
+                            List(space: 15) {
+                                ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
+                                    ListItem() {
+                                        JobCard(
+                                            job: job,
+                                            currentUserName: this.service.getCurrentUserName(),
+                                            refreshCounter: this.uiRefreshTrigger,
+                                            onApply: { id, contact => this.handleApply(id, contact) },
+                                            onDelete: { id => this.handleDelete(id) },
+                                            onCardClick: { => this.selectedJob = Some(job) }
+                                        )
+                                    }
+                                })
+                            }
+                            .width(90.percent)
+                            .layoutWeight(1)
+                            .padding(bottom: 10)
+                        }
+                        .onRefreshing({ =>
+                            if (!this.isRefreshing) {
+                                this.isRefreshing = true
+                                this.fetchData()
                             }
                         })
+                        .width(100.percent)
+                        .layoutWeight(1)
                     }
-                    .width(90.percent)
-                    .layoutWeight(1) 
-                    .padding(bottom: 10)
-                } else {
-                    List(space: 15) {
-                        ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
-                            ListItem() {
-                                JobCard(
-                                    job: job,
-                                    currentUserName: this.service.getUserInfo().name,
-                                    refreshCounter: this.uiRefreshTrigger,
-                                    onApply: { id, contact => this.handleApply(id, contact) },
-                                    onDelete: { id => this.handleDelete(id) },
-                                    onCardClick: { => this.selectedJob = Some(job) }
-                                )
-                            }
-                        })
+                    .width(100.percent)
+                    .height(100.percent)
+
+                    if (this.isPublishing) {
+                        Column() {
+                            PublishView(
+                                onAppearSheet: { =>
+                                    animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
+                                        this.publishSheetTranslateY = 0
+                                    })
+                                },
+                                onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
+                                    this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
+                                        if (success) {
+                                            this.isError = false
+                                            this.message = "发布成功"
+                                            this.onGlobalRefresh()
+                                            this.closePublishSheet()
+                                        } else {
+                                            this.isError = true
+                                            this.message = this.service.getLastError()
+                                        }
+                                    })
+                                },
+                                onCancel: { =>
+                                    this.closePublishSheet()
+                                    this.message = ""
+                                }
+                            )
+                        }
+                        .width(100.percent)
+                        .height(100.percent)
+                        .translateY(this.publishSheetTranslateY)
                     }
-                    .width(90.percent)
-                    .layoutWeight(1)
-                    .padding(bottom: 10)
                 }
+                .width(100.percent)
+                .height(100.percent)
             }
         }
         .width(100.percent)
         .height(100.percent)
-        .backgroundColor(Color(0xF5F5F5))
+        .backgroundColor(UI_COLOR_PAGE_BG)
     }
 
     private func handleApply(jobId: Int64, contact: String) {
+        let currentUserName = this.service.getCurrentUserName()
+        if (currentUserName.size == 0) {
+            this.isError = true
+            this.message = "请先登录后再报名"
+            return
+        }
         for (i in 0..this.jobs.size) {
             if (this.jobs[i].id == jobId) {
-                this.jobs[i].applications.append(Application(this.service.getUserInfo().name, contact, "pending"))
+                this.jobs[i].applications.append(Application(currentUserName, contact, "pending"))
                 break
             }
         }
@@ -150,8 +209,12 @@ public class MarketView {
         
         this.service.applyForJob(jobId, contact, { success =>
             if (success) {
+                this.isError = false
+                this.message = "报名成功，等待审核"
                 this.onGlobalRefresh() 
             } else {
+                this.isError = true
+                this.message = this.service.getLastError()
                 this.fetchData() 
             }
         })
@@ -167,8 +230,16 @@ public class MarketView {
         this.jobs = newJobs
         this.uiRefreshTrigger++ 
 
-        this.service.removeJob(jobId, { =>
-            this.onGlobalRefresh() 
+        this.service.removeJob(jobId, { success =>
+            if (success) {
+                this.isError = false
+                this.message = "删除成功"
+                this.onGlobalRefresh()
+            } else {
+                this.isError = true
+                this.message = this.service.getLastError()
+                this.fetchData()
+            }
         })
     }
 }
@@ -203,7 +274,7 @@ class JobCard {
                     .fontWeight(FontWeight.Medium)
                 Text("发布人: " + job.publisherName)
                     .fontSize(12)
-                    .fontColor(Color(0x999999))
+                    .fontColor(UI_COLOR_TEXT_WEAK)
                     .margin(top: 2)
             }
             .alignItems(HorizontalAlign.Start)
@@ -212,12 +283,12 @@ class JobCard {
             Column() {
                 Text("￥${job.salary}")
                     .fontSize(18)
-                    .fontColor(Color(0xFF4500))
+                    .fontColor(UI_COLOR_WARNING)
                     .fontWeight(FontWeight.Bold)
 
                 Text("(${job.recruited}/${job.totalQuota})")
                     .fontSize(12)
-                    .fontColor(if (job.recruited >= job.totalQuota) { Color(0xFF0000) } else { Color(0x666666) })
+                    .fontColor(if (job.recruited >= job.totalQuota) { UI_COLOR_ERROR } else { UI_COLOR_TEXT_SECONDARY })
                     .margin(top: 5)
 
                 Row() {
@@ -226,7 +297,7 @@ class JobCard {
                             .width(50)
                             .height(30)
                             .margin(top: 10, right: 5)
-                            .backgroundColor(Color(0xFF6347))
+                            .backgroundColor(UI_COLOR_DANGER)
                             .onClick({ _ => onDelete(job.id) })
                     }
                     
@@ -242,7 +313,7 @@ class JobCard {
             .width(40.percent)
         }
         .padding(15)
-        .backgroundColor(Color(0xFFFFFF))
+        .backgroundColor(UI_COLOR_CARD_BG)
         .borderRadius(10)
         .width(100.percent)
         .onClick({ _ => this.onCardClick() })
@@ -290,7 +361,7 @@ class JobDetailView {
                 Button("←")
                     .onClick({ _ => this.onBack() })
                     .margin(right: 20)
-                    .backgroundColor(Color(0xAAAAAA))
+                    .backgroundColor(UI_COLOR_MUTED_BUTTON)
 
                 Text("需求详情")
                     .fontSize(24)
@@ -307,12 +378,12 @@ class JobDetailView {
 
                 Text("发布人: " + job.publisherName)
                     .fontSize(16)
-                    .fontColor(Color(0x666666))
+                    .fontColor(UI_COLOR_TEXT_SECONDARY)
                     .margin(bottom: 5)
 
                 Text("薪酬: ￥" + job.salary.toString())
                     .fontSize(18)
-                    .fontColor(Color(0xFF4500))
+                    .fontColor(UI_COLOR_WARNING)
                     .fontWeight(FontWeight.Bold)
                     .margin(bottom: 5)
 
@@ -339,7 +410,7 @@ class JobDetailView {
 
                 Text(job.desc)
                     .fontSize(16)
-                    .fontColor(Color(0x333333))
+                    .fontColor(UI_COLOR_TEXT_MAIN)
                     .margin(bottom: 30)
 
                 if (this.job.publisherName != this.currentUserName) {
@@ -347,7 +418,7 @@ class JobDetailView {
                     if (this.isApplied()) {
                         Text("当前状态: " + if(this.getApplyStatus() == "approved"){ "已通过" } else { "待审核" })
                             .fontSize(16)
-                            .fontColor(Color(0xFF4500))
+                            .fontColor(UI_COLOR_WARNING)
                             .margin(bottom: 20)
                     } else {
                         TextInput(placeholder: "请输入您的联系方式(微信号/手机号)", text: this.applyContact)
@@ -364,7 +435,7 @@ class JobDetailView {
                             .width(120)
                             .height(40)
                             .margin(right: 15)
-                            .backgroundColor(Color(0xFF6347))
+                            .backgroundColor(UI_COLOR_DANGER)
                             .onClick({ _ => this.onDelete(job.id) })
                     }
 
@@ -379,12 +450,12 @@ class JobDetailView {
             }
             .alignItems(HorizontalAlign.Start)
             .padding(20)
-            .backgroundColor(Color(0xFFFFFF))
+            .backgroundColor(UI_COLOR_CARD_BG)
             .borderRadius(10)
             .width(90.percent)
         }
         .width(100.percent)
         .height(100.percent)
-        .backgroundColor(Color(0xF5F5F5))
+        .backgroundColor(UI_COLOR_PAGE_BG)
     }
 }

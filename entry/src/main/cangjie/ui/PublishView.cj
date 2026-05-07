@@ -10,6 +10,7 @@ import std.convert.*
 public class PublishView {
     let onPublish: (String, Int64, String, String, String, String, Int64) -> Unit
     let onCancel: () -> Unit
+    let onAppearSheet: () -> Unit
 
     @State var title: String = ""
     @State var salaryStr: String = ""
@@ -20,86 +21,171 @@ public class PublishView {
     @State var quotaStr: String = ""
     @State var errorMsg: String = ""
 
+    private func containsReservedDelimiter(value: String): Bool {
+        return value.indexOf("@@").isSome() || value.indexOf("||").isSome() || value.indexOf(";;").isSome()
+    }
+
+    private func isBlank(value: String): Bool {
+        return value.trimAscii().size == 0
+    }
+
+    protected override func aboutToAppear() {
+        this.onAppearSheet()
+    }
+
+    private func submitPublish() {
+        if (this.isBlank(this.title) || this.isBlank(this.contactInfo) || this.isBlank(this.location) || this.isBlank(this.workingTime)) {
+            this.errorMsg = "请将名称、联系方式、工作地点及工作时间等必填项填写完整。"
+            return
+        }
+
+        if (this.title.size > 40) {
+            this.errorMsg = "岗位名称最多 40 个字符。"
+            return
+        }
+        if (this.desc.size > 500) {
+            this.errorMsg = "描述最多 500 个字符。"
+            return
+        }
+        if (this.contactInfo.size > 40 || this.location.size > 60 || this.workingTime.size > 60) {
+            this.errorMsg = "联系方式/地点/时间输入过长，请精简后重试。"
+            return
+        }
+        if (this.contactInfo.indexOf(" ").isSome()) {
+            this.errorMsg = "联系方式不能包含空格。"
+            return
+        }
+        if (this.containsReservedDelimiter(this.title) || this.containsReservedDelimiter(this.desc) || this.containsReservedDelimiter(this.contactInfo) || this.containsReservedDelimiter(this.location) || this.containsReservedDelimiter(this.workingTime)) {
+            this.errorMsg = "输入不能包含 @@、||、;;，请修改后再发布。"
+            return
+        }
+
+        var salary = 0
+        var quota = 0
+        try {
+            salary = Int64.parse(this.salaryStr.trimAscii())
+        } catch (e: Exception) {
+            this.errorMsg = "薪酬必须是正整数。"
+            return
+        }
+        if (salary <= 0) {
+            this.errorMsg = "薪酬必须大于 0。"
+            return
+        }
+
+        try {
+            quota = Int64.parse(this.quotaStr.trimAscii())
+        } catch (e: Exception) {
+            this.errorMsg = "招募人数必须是正整数。"
+            return
+        }
+        if (quota <= 0 || quota > 9999) {
+            this.errorMsg = "招募人数范围应为 1~9999。"
+            return
+        }
+
+        this.errorMsg = ""
+        this.onPublish(this.title.trimAscii(), salary, this.desc.trimAscii(), this.contactInfo.trimAscii(), this.location.trimAscii(), this.workingTime.trimAscii(), quota)
+    }
+
     func build() {
         Column() {
-            Text("发布新兼职/需求")
-                .fontSize(22)
-                .fontWeight(FontWeight.Bold)
-                .margin(top: 20, bottom: 20)
+            Row() {
+                Button("取消")
+                    .backgroundColor(Color.TRANSPARENT)
+                    .fontColor(UI_COLOR_TEXT_SECONDARY)
+                    .onClick({ => this.onCancel() })
 
-            TextInput(placeholder: "岗位名称 (如：代拿快递)", text: this.title)
+                Blank()
+
+                Button("发布")
+                    .backgroundColor(UI_COLOR_PRIMARY)
+                    .fontColor(Color(0xFFFFFF))
+                    .onClick({ => this.submitPublish() })
+            }
+            .width(100.percent)
+            .margin(top: 8, bottom: 18)
+
+            Text("发布新兼职/需求")
+                .fontSize(UI_FONT_SIZE_SUBTITLE)
+                .fontWeight(FontWeight.Bold)
+                .width(100.percent)
+                .margin(bottom: 20)
+
+            Text("岗位名称")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextInput(placeholder: "", text: this.title)
                 .onChange({ val: String => this.title = val })
                 .margin(bottom: 15)
 
-            TextInput(placeholder: "薪酬 (元)", text: this.salaryStr)
+            Text("薪酬（元）")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextInput(placeholder: "", text: this.salaryStr)
                 .onChange({ val: String => this.salaryStr = val })
                 .margin(bottom: 15)
 
-            TextInput(placeholder: "招募人数", text: this.quotaStr)
+            Text("招募人数")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextInput(placeholder: "", text: this.quotaStr)
                 .onChange({ val: String => this.quotaStr = val })
                 .margin(bottom: 15)
 
-            TextInput(placeholder: "联系方式 (必填)", text: this.contactInfo)
+            Text("联系方式（必填）")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextInput(placeholder: "", text: this.contactInfo)
                 .onChange({ val: String => this.contactInfo = val })
                 .margin(bottom: 15)
 
-            TextInput(placeholder: "工作地点 (必填)", text: this.location)
+            Text("工作地点（必填）")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextInput(placeholder: "", text: this.location)
                 .onChange({ val: String => this.location = val })
                 .margin(bottom: 15)
 
-            TextInput(placeholder: "工作时间 (必填，如：双休日/5月4日等)", text: this.workingTime)
+            Text("工作时间（必填）")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextInput(placeholder: "", text: this.workingTime)
                 .onChange({ val: String => this.workingTime = val })
                 .margin(bottom: 15)
 
-            TextArea(placeholder: "具体描述要求...", text: this.desc)
+            Text("具体描述")
+                .fontSize(14)
+                .fontColor(UI_COLOR_TEXT_SECONDARY)
+                .width(100.percent)
+                .margin(bottom: 6)
+            TextArea(placeholder: "", text: this.desc)
                 .height(100)
                 .onChange({ val: String => this.desc = val })
                 .margin(bottom: 20)
 
             if (this.errorMsg.size > 0) {
                 Text(this.errorMsg)
-                    .fontColor(Color(0xFF0000))
+                    .fontColor(UI_COLOR_ERROR)
                     .fontSize(14)
                     .margin(bottom: 15)
-            }
-
-            Row() {
-                Button("取消")
-                    .backgroundColor(Color(0xAAAAAA))
-                    .margin(right: 15)
-                    .onClick({ => this.onCancel() })
-
-                Button("确定发布")
-                    .backgroundColor(Color(0x1E90FF))
-                    .onClick({ => 
-                        // 简单转换，如果为空则默认为0或1
-                        var salary = 0
-                        var quota = 1
-                        try {
-                            salary = Int64.parse(this.salaryStr)
-                        } catch (e: Exception) {
-                            salary = 0
-                        }
-                        try {
-                            quota = Int64.parse(this.quotaStr)
-                        } catch (e: Exception) {
-                            quota = 1
-                        }
-                        
-                        // 校验必填项
-                        if (this.title.size == 0 || this.contactInfo.size == 0 || this.location.size == 0 || this.workingTime.size == 0) {
-                            this.errorMsg = "请将名称、联系方式、工作地点及工作时间等必填项填写完整。"
-                            return
-                        }
-                        
-                        this.errorMsg = ""
-                        this.onPublish(this.title, salary, this.desc, this.contactInfo, this.location, this.workingTime, quota)
-                    })
             }
         }
         .padding(20)
         .width(100.percent)
         .height(100.percent)
-        .backgroundColor(Color(0xFFFFFF))
+        .backgroundColor(UI_COLOR_PAGE_BG)
     }
 }
