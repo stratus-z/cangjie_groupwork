@@ -7,6 +7,8 @@ import ohos.base.*
 import ohos.component.*
 import ohos.state_manage.*
 import ohos.state_macro_manage.*
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
@@ -22,6 +24,8 @@ public class ProfileView {
     @State var showMyDemands: Bool = false
     @State var showAppliedDemands: Bool = false
     @State var publishedJobCount: Int64 = 0
+    @State var incomeCardOpacity: Float64 = 1.0
+    @State var publishCardOpacity: Float64 = 1.0
 
     protected override func aboutToAppear() {
         this.refreshUser()
@@ -55,6 +59,30 @@ public class ProfileView {
         })
     }
 
+    private func openAppliedDemands() {
+        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+            this.incomeCardOpacity = 0.74
+        })
+        Timer.once(Duration.millisecond * 95, { =>
+            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+                this.incomeCardOpacity = 1.0
+            })
+            this.showAppliedDemands = true
+        })
+    }
+
+    private func openMyDemands() {
+        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+            this.publishCardOpacity = 0.74
+        })
+        Timer.once(Duration.millisecond * 95, { =>
+            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+                this.publishCardOpacity = 1.0
+            })
+            this.showMyDemands = true
+        })
+    }
+
     func build() {
         if (this.showMyDemands) {
             MyDemandsView(
@@ -74,24 +102,33 @@ public class ProfileView {
             Scroll() {
                 Column() {
                     Stack() {
-                        Circle(width: 80, height: 80)
+                        Circle(width: 86, height: 86)
                             .fill(UI_COLOR_PRIMARY)
-                        Text("U")
-                            .fontSize(30)
+                        Text("ME")
+                            .fontSize(24)
                             .fontWeight(FontWeight.Bold)
                             .fontColor(Color(0xFFFFFFFF))
                     }
-                    .margin(top: 40, bottom: 20)
+                    .shadow(radius: 14, color: Color(0x222F6BFF))
+                    .margin(top: 0, bottom: 10)
 
                     Text(this.currentUserName)
-                        .fontSize(22)
+                        .fontSize(24)
                         .fontWeight(FontWeight.Bold)
+                        .fontColor(UI_COLOR_TEXT_MAIN)
+
+                    Text("管理你的发布与报名记录")
+                        .fontSize(13)
+                        .fontColor(UI_COLOR_TEXT_WEAK)
+                        .margin(top: 4)
 
                     Button("切换账号 / 退出登录")
-                        .backgroundColor(UI_COLOR_WARNING)
-                        .margin(top: 15)
+                        .backgroundColor(UI_COLOR_DANGER)
+                        .fontColor(Color(0xFFFFFFFF))
+                        .borderRadius(UI_RADIUS_PILL)
+                        .margin(top: 10)
                         .width(85.percent)
-                        .height(40)
+                        .height(42)
                         .onClick({ _ =>
                             this.service.logout()
                             this.onLogout()
@@ -100,20 +137,20 @@ public class ProfileView {
                     Column() {
                         Row() {
                             Text("赚取兼职总收入")
-                                .fontSize(16)
+                                .fontSize(15)
                                 .fontColor(UI_COLOR_TEXT_SECONDARY)
                             Blank()
-                            RefreshIconButton(onRefresh: { =>
-                                this.refreshUser()
-                            })
+                            Text("累计")
+                                .fontSize(12)
+                                .fontColor(UI_COLOR_TEXT_WEAK)
                         }
                         .width(100.percent)
 
                         Text("￥${this.currentUserIncome}")
-                            .fontSize(36)
+                            .fontSize(34)
                             .fontColor(UI_COLOR_WARNING)
                             .fontWeight(FontWeight.Bold)
-                            .margin(top: 10)
+                            .margin(top: 14)
 
                         Row() {
                             Blank()
@@ -124,18 +161,19 @@ public class ProfileView {
                         .width(100.percent)
                         .margin(top: 5)
                     }
-                    .padding(30)
-                    .margin(top: 30)
+                    .padding(22)
+                    .margin(top: 16)
                     .width(85.percent)
                     .backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(15)
-                    .shadow(radius: 10, color: Color(0xDDDDDD))
-                    .onClick({ _ => this.showAppliedDemands = true })
+                    .borderRadius(UI_RADIUS_CARD)
+                    .shadow(radius: 12, color: Color(0x14000000))
+                    .opacity(this.incomeCardOpacity)
+                    .onClick({ _ => this.openAppliedDemands() })
 
                     Column() {
                         Row() {
                             Text("我发布的需求")
-                                .fontSize(16)
+                                .fontSize(15)
                                 .fontColor(UI_COLOR_TEXT_SECONDARY)
                             Blank()
                             Text("管理 >")
@@ -150,18 +188,20 @@ public class ProfileView {
                             .fontWeight(FontWeight.Bold)
                             .margin(top: 10)
                     }
-                    .padding(30)
+                    .padding(22)
                     .margin(top: 20)
                     .width(85.percent)
                     .backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(15)
-                    .shadow(radius: 10, color: Color(0xDDDDDD))
-                    .onClick({ _ => this.showMyDemands = true })
+                    .borderRadius(UI_RADIUS_CARD)
+                    .shadow(radius: 12, color: Color(0x14000000))
+                    .opacity(this.publishCardOpacity)
+                    .onClick({ _ => this.openMyDemands() })
 
                     Blank()
                 }
                 .width(100.percent)
-                .padding(bottom: 10)
+                .padding(top: 0)
+                .padding(bottom: 14)
             }
             .width(100.percent)
             .height(100.percent)

@@ -109,14 +109,18 @@ public class MarketView {
             } else {
                 Stack(Alignment.Bottom) {
                     Column() {
-                        Row() {
+                        Column() {
                             Text("校园兼职集市")
-                                .fontSize(24)
+                                .fontSize(28)
                                 .fontWeight(FontWeight.Bold)
-                                .margin(top: 20, bottom: 20)
-
-                            Blank()
-                        }.width(90.percent)
+                                .fontColor(UI_COLOR_TEXT_MAIN)
+                            Text("发现靠谱兼职，也可以快速发布你的需求")
+                                .fontSize(13)
+                                .fontColor(UI_COLOR_TEXT_WEAK)
+                                .margin(top: 4)
+                        }
+                        .width(92.percent)
+                        .margin(top: 24, bottom: 16)
 
                         StatusMessageView(message: this.message, isError: this.isError)
 
@@ -134,10 +138,14 @@ public class MarketView {
                                         )
                                     }
                                 })
+                                ListItem() {
+                                    Row() {}
+                                        .height(118)
+                                }
                             }
-                            .width(90.percent)
+                            .width(92.percent)
                             .layoutWeight(1)
-                            .padding(bottom: 10)
+                            .padding(bottom: 16)
                         }
                         .onRefreshing({ =>
                             if (!this.isRefreshing) {
@@ -152,35 +160,45 @@ public class MarketView {
                     .height(100.percent)
 
                     if (this.isPublishing) {
-                        Column() {
-                            PublishView(
-                                onAppearSheet: { =>
-                                    animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
-                                        this.publishSheetTranslateY = 0
-                                    })
-                                },
-                                onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
-                                    this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
-                                        if (success) {
-                                            this.isError = false
-                                            this.message = "发布成功"
-                                            this.onGlobalRefresh()
-                                            this.closePublishSheet()
-                                        } else {
-                                            this.isError = true
-                                            this.message = this.service.getLastError()
-                                        }
-                                    })
-                                },
-                                onCancel: { =>
-                                    this.closePublishSheet()
-                                    this.message = ""
-                                }
-                            )
+                        Stack() {
+                            // 纯不透明底色，避免看见后面内容
+                            Column() {}
+                                .width(100.percent)
+                                .height(100.percent)
+                                .backgroundColor(UI_COLOR_PAGE_BG)
+
+                            Column() {
+                                PublishView(
+                                    onAppearSheet: { =>
+                                        animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
+                                            this.publishSheetTranslateY = 0
+                                        })
+                                    },
+                                    onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
+                                        this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
+                                            if (success) {
+                                                this.isError = false
+                                                this.message = "发布成功"
+                                                this.onGlobalRefresh()
+                                                this.closePublishSheet()
+                                            } else {
+                                                this.isError = true
+                                                this.message = this.service.getLastError()
+                                            }
+                                        })
+                                    },
+                                    onCancel: { =>
+                                        this.closePublishSheet()
+                                        this.message = ""
+                                    }
+                                )
+                            }
+                            .width(100.percent)
+                            .height(100.percent)
+                            .translateY(this.publishSheetTranslateY)
                         }
                         .width(100.percent)
                         .height(100.percent)
-                        .translateY(this.publishSheetTranslateY)
                     }
                 }
                 .width(100.percent)
@@ -253,9 +271,10 @@ class JobCard {
     var onApply: (Int64, String) -> Unit
     var onDelete: (Int64) -> Unit
     var onCardClick: () -> Unit
+    @State var cardOpacity: Float64 = 1.0
 
     // 计算按钮文本 (抽取逻辑，避免在 build 内部出现 let)
-    func getBtnText(): String {
+    func getStatusText(): String {
         for (a in job.applications) {
             if (a.name == currentUserName) { 
                 if (a.status == "approved") { return "已通过" }
@@ -266,57 +285,129 @@ class JobCard {
         return "报名"
     }
 
+    private func getStatusBgColor(): Color {
+        let status = this.getStatusText()
+        if (status == "已通过") { return UI_COLOR_APPROVED_BG }
+        if (status == "待审核") { return Color(0xFFFFF6E8) }
+        if (status == "已满") { return Color(0xFFFFEEF1) }
+        return UI_COLOR_PRIMARY_SOFT
+    }
+
+    private func getStatusFontColor(): Color {
+        let status = this.getStatusText()
+        if (status == "已通过") { return UI_COLOR_SUCCESS }
+        if (status == "待审核") { return UI_COLOR_WARNING }
+        if (status == "已满") { return UI_COLOR_DANGER }
+        return UI_COLOR_PRIMARY
+    }
+
+    private func triggerCardClick() {
+        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+            this.cardOpacity = 0.75
+        })
+        Timer.once(Duration.millisecond * 95, { =>
+            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+                this.cardOpacity = 1.0
+            })
+            this.onCardClick()
+        })
+    }
+
     func build() {
-        Row() {
-            Column() {
-                Text(job.title)
-                    .fontSize(18)
-                    .fontWeight(FontWeight.Medium)
-                Text("发布人: " + job.publisherName)
-                    .fontSize(12)
-                    .fontColor(UI_COLOR_TEXT_WEAK)
-                    .margin(top: 2)
-            }
-            .alignItems(HorizontalAlign.Start)
-            .width(60.percent)
+        Column() {
+            Row() {
+                Column() {
+                    Text(job.title)
+                        .fontSize(20)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(UI_COLOR_TEXT_MAIN)
+                        .width(100.percent)
 
-            Column() {
-                Text("￥${job.salary}")
-                    .fontSize(18)
-                    .fontColor(UI_COLOR_WARNING)
-                    .fontWeight(FontWeight.Bold)
+                    Text("发布人 · " + job.publisherName)
+                        .fontSize(12)
+                        .fontColor(UI_COLOR_TEXT_WEAK)
+                        .margin(top: 6)
+                }
+                .alignItems(HorizontalAlign.Start)
+                .width(68.percent)
 
-                Text("(${job.recruited}/${job.totalQuota})")
-                    .fontSize(12)
-                    .fontColor(if (job.recruited >= job.totalQuota) { UI_COLOR_ERROR } else { UI_COLOR_TEXT_SECONDARY })
-                    .margin(top: 5)
+                Blank()
 
-                Row() {
-                    if (this.job.publisherName == this.currentUserName) {
-                        Button("删除")
-                            .width(50)
-                            .height(30)
-                            .margin(top: 10, right: 5)
-                            .backgroundColor(UI_COLOR_DANGER)
-                            .onClick({ _ => onDelete(job.id) })
+                if (this.job.publisherName == this.currentUserName) {
+                    Row() {
+                        Text("删除")
+                            .fontSize(12)
+                            .fontColor(Color(0xFFFFFFFF))
+                            .fontWeight(FontWeight.Medium)
                     }
-                    
-                    // 🌟 修复点：直接调用方法，不在 Row() 里面定义 let
-                    Button(this.getBtnText())
-                        .width(70)
-                        .height(30)
-                        .margin(top: 10)
-                        .enabled(false) 
+                        .height(32)
+                        .padding(left: 12, right: 12)
+                        .backgroundColor(UI_COLOR_DANGER)
+                        .borderRadius(UI_RADIUS_PILL)
+                        .onClick({ _ => onDelete(job.id) })
+                } else {
+                    Row() {
+                        Text(this.getStatusText())
+                            .fontSize(12)
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor(this.getStatusFontColor())
+                    }
+                    .padding(top: 6, bottom: 6, left: 12, right: 12)
+                    .backgroundColor(this.getStatusBgColor())
+                    .borderRadius(UI_RADIUS_PILL)
                 }
             }
-            .alignItems(HorizontalAlign.End)
-            .width(40.percent)
+            .width(100.percent)
+            .margin(bottom: 12)
+
+            Row() {
+                Row() {
+                    Text("地点: " + if (job.location.size > 0) { job.location } else { "待定" })
+                        .fontSize(12)
+                        .fontColor(UI_COLOR_TEXT_SECONDARY)
+                }
+                .padding(top: 5, bottom: 5, left: 10, right: 10)
+                .backgroundColor(UI_COLOR_SURFACE_SOFT)
+                .borderRadius(UI_RADIUS_PILL)
+
+                Blank()
+
+                Row() {
+                    Text("时间: " + if (job.workingTime.size > 0) { job.workingTime } else { "待定" })
+                        .fontSize(12)
+                        .fontColor(UI_COLOR_TEXT_SECONDARY)
+                }
+                .padding(top: 5, bottom: 5, left: 10, right: 10)
+                .backgroundColor(UI_COLOR_SURFACE_SOFT)
+                .borderRadius(UI_RADIUS_PILL)
+            }
+            .width(100.percent)
+            .margin(bottom: 12)
+
+            Row() {
+                Column() {
+                    Text("￥${job.salary}")
+                        .fontSize(26)
+                        .fontColor(UI_COLOR_WARNING)
+                        .fontWeight(FontWeight.Bold)
+                    Text("进度 ${job.recruited}/${job.totalQuota}")
+                        .fontSize(12)
+                        .fontColor(if (job.recruited >= job.totalQuota) { UI_COLOR_ERROR } else { UI_COLOR_TEXT_SECONDARY })
+                        .margin(top: 2)
+                }
+                .alignItems(HorizontalAlign.Start)
+
+                Blank()
+            }
+            .width(100.percent)
         }
-        .padding(15)
+        .padding(top: 20, bottom: 20, left: 18, right: 18)
         .backgroundColor(UI_COLOR_CARD_BG)
-        .borderRadius(10)
+        .borderRadius(UI_RADIUS_CARD)
+        .shadow(radius: 10, color: Color(0x10000000))
+        .opacity(this.cardOpacity)
         .width(100.percent)
-        .onClick({ _ => this.onCardClick() })
+        .onClick({ _ => this.triggerCardClick() })
     }
 }
 
@@ -361,70 +452,89 @@ class JobDetailView {
                 Button("←")
                     .onClick({ _ => this.onBack() })
                     .margin(right: 20)
-                    .backgroundColor(UI_COLOR_MUTED_BUTTON)
+                    .backgroundColor(UI_COLOR_PRIMARY_SOFT)
+                    .fontColor(UI_COLOR_TEXT_SECONDARY)
+                    .borderRadius(UI_RADIUS_PILL)
+                    .height(36)
 
                 Text("需求详情")
                     .fontSize(24)
                     .fontWeight(FontWeight.Bold)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
             }
             .width(100.percent)
-            .margin(top: 20, bottom: 20)
+            .margin(top: 24, bottom: 16)
 
             Column() {
                 Text(job.title)
-                    .fontSize(22)
+                    .fontSize(24)
                     .fontWeight(FontWeight.Bold)
-                    .margin(bottom: 10)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                    .margin(bottom: 12)
 
                 Text("发布人: " + job.publisherName)
                     .fontSize(16)
                     .fontColor(UI_COLOR_TEXT_SECONDARY)
-                    .margin(bottom: 5)
+                    .margin(bottom: 8)
 
                 Text("薪酬: ￥" + job.salary.toString())
-                    .fontSize(18)
+                    .fontSize(20)
                     .fontColor(UI_COLOR_WARNING)
                     .fontWeight(FontWeight.Bold)
-                    .margin(bottom: 5)
+                    .margin(bottom: 8)
 
                 Text("招募进度: " + job.recruited.toString() + " / " + job.totalQuota.toString())
                     .fontSize(16)
-                    .margin(bottom: 5)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                    .margin(bottom: 8)
 
                 Text("工作地点: " + if(job.location.size > 0) { job.location } else { "未指定" })
                     .fontSize(16)
-                    .margin(bottom: 5)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                    .margin(bottom: 8)
 
                 Text("工作时间: " + if(job.workingTime.size > 0) { job.workingTime } else { "随时" })
                     .fontSize(16)
-                    .margin(bottom: 5)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                    .margin(bottom: 8)
 
                 Text("发布者联系方式: " + if(job.contactInfo.size > 0) { job.contactInfo } else { "未提供" })
                     .fontSize(16)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
                     .margin(bottom: 20)
 
                 Text("需求描述:")
                     .fontSize(18)
                     .fontWeight(FontWeight.Medium)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
                     .margin(bottom: 10)
 
                 Text(job.desc)
                     .fontSize(16)
-                    .fontColor(UI_COLOR_TEXT_MAIN)
+                    .fontColor(UI_COLOR_TEXT_SECONDARY)
                     .margin(bottom: 30)
 
                 if (this.job.publisherName != this.currentUserName) {
                     // 🌟 修复点：直接调用判断方法
                     if (this.isApplied()) {
                         Text("当前状态: " + if(this.getApplyStatus() == "approved"){ "已通过" } else { "待审核" })
-                            .fontSize(16)
-                            .fontColor(UI_COLOR_WARNING)
+                            .fontSize(15)
+                            .fontColor(UI_COLOR_PRIMARY)
+                            .padding(top: 8, bottom: 8, left: 12, right: 12)
+                            .backgroundColor(UI_COLOR_PRIMARY_SOFT)
+                            .borderRadius(UI_RADIUS_INPUT)
                             .margin(bottom: 20)
                     } else {
+                        Text("你的联系方式")
+                            .fontSize(14)
+                            .fontColor(UI_COLOR_TEXT_SECONDARY)
+                            .margin(bottom: 6)
                         TextInput(placeholder: "请输入您的联系方式(微信号/手机号)", text: this.applyContact)
                             .onChange({ val => this.applyContact = val })
                             .width(100.percent)
-                            .height(50)
+                            .height(46)
+                            .backgroundColor(UI_COLOR_SURFACE_SOFT)
+                            .borderRadius(UI_RADIUS_INPUT)
                             .margin(bottom: 20)
                     }
                 }
@@ -432,27 +542,33 @@ class JobDetailView {
                 Row() {
                     if (this.job.publisherName == this.currentUserName) {
                         Button("删除发布")
-                            .width(120)
-                            .height(40)
+                        .width(120)
+                            .height(42)
                             .margin(right: 15)
                             .backgroundColor(UI_COLOR_DANGER)
+                            .fontColor(Color(0xFFFFFFFF))
+                            .borderRadius(UI_RADIUS_PILL)
                             .onClick({ _ => this.onDelete(job.id) })
                     }
 
                     // 🌟 修复点：移除了原本在这里的 let 语句，直接调用属性
                     Button(this.getSubmitBtnText())
                         .width(120)
-                        .height(40)
+                        .height(42)
+                        .backgroundColor(UI_COLOR_PRIMARY)
+                        .fontColor(Color(0xFFFFFFFF))
+                        .borderRadius(UI_RADIUS_PILL)
                         // 逻辑判断直接调用分离好的方法
                         .enabled(!this.isApplied() && !this.isFull() && (this.job.publisherName != this.currentUserName) && this.applyContact.size > 0)
                         .onClick({ _ => this.onApply(job.id, this.applyContact) })
                 }
             }
             .alignItems(HorizontalAlign.Start)
-            .padding(20)
+            .padding(22)
             .backgroundColor(UI_COLOR_CARD_BG)
-            .borderRadius(10)
-            .width(90.percent)
+            .borderRadius(UI_RADIUS_CARD)
+            .shadow(radius: 14, color: Color(0x14000000))
+            .width(92.percent)
         }
         .width(100.percent)
         .height(100.percent)

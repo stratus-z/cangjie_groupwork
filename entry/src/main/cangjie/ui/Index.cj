@@ -7,6 +7,8 @@ import ohos.base.*
 import ohos.component.*
 import ohos.state_manage.*
 import ohos.state_macro_manage.*
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.service.JobService
 
 @Entry
@@ -17,15 +19,58 @@ class MainIndex {
     @State var isLogged: Bool = false // 记录登录态，默认第一次启动时为 false
     @State var globalRefreshCounter: Int64 = 0 // 全局刷新触发器
     @State var marketPublishTrigger: Int64 = 0
-    @State var navBubbleOffsetX: Int64 = -88
+    @State var navBubbleOffsetX: Int64 = -84
     @State var hideBottomNav: Bool = false
+    @State var publishBtnOpacity: Float64 = 1.0
+    @State var isPublishSheetVisible: Bool = false
+    @State var publishLaunchSeq: Int64 = 0
 
     private func switchTab(index: Int64) {
         this.currentIndex = index
         this.globalRefreshCounter++
-        let targetX = if (index == 0) { -88 } else { 88 }
-        animateTo(AnimateParam(duration: 280), { =>
+        let targetX = if (index == 0) { -84 } else { 84 }
+        animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
             this.navBubbleOffsetX = targetX
+        })
+    }
+
+    private func pulsePublishButton() {
+        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+            this.publishBtnOpacity = 0.72
+        })
+        Timer.once(Duration.millisecond * 95, { =>
+            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+                this.publishBtnOpacity = 1.0
+            })
+        })
+    }
+
+    private func openPublishFromFab() {
+        // 先记录一次发布尝试，等 Market 页确认弹层打开后再持续隐藏底栏
+        this.publishLaunchSeq++
+        let launchSeq = this.publishLaunchSeq
+        this.isPublishSheetVisible = false
+
+        if (this.currentIndex != 0) {
+            this.currentIndex = 0
+            this.globalRefreshCounter++
+        } else {
+            this.globalRefreshCounter++
+        }
+
+        animateTo(AnimateParam(duration: 220, curve: Curve.FastOutSlowIn), { =>
+            this.navBubbleOffsetX = -84
+        })
+
+        Timer.once(Duration.millisecond * 140, { =>
+            this.marketPublishTrigger++
+        })
+
+        // 如果发布弹层未成功打开，自动恢复底栏，避免“点一次后 Tab 永久消失”
+        Timer.once(Duration.millisecond * 900, { =>
+            if (this.publishLaunchSeq == launchSeq && !this.isPublishSheetVisible) {
+                this.hideBottomNav = false
+            }
         })
     }
 
@@ -46,6 +91,7 @@ class MainIndex {
                             publishTrigger: this.marketPublishTrigger,
                             onGlobalRefresh: { => this.globalRefreshCounter++ },
                             onPublishVisibilityChange: { visible =>
+                                this.isPublishSheetVisible = visible
                                 this.hideBottomNav = visible
                             }
                         )
@@ -60,8 +106,9 @@ class MainIndex {
                             onLogout: { =>
                                 this.isLogged = false
                                 this.currentIndex = 0
-                                this.navBubbleOffsetX = -88
+                                this.navBubbleOffsetX = -84
                                 this.hideBottomNav = false
+                                this.isPublishSheetVisible = false
                             },
                             onGlobalRefresh: { => this.globalRefreshCounter++ }
                         )
@@ -70,21 +117,23 @@ class MainIndex {
                     .height(100.percent)
                 }
 
-                if (!this.hideBottomNav) {
+                // 仅在“市场页且发布层可见”时隐藏底栏，避免状态残留导致无法切页
+                if (!(this.currentIndex == 0 && this.isPublishSheetVisible)) {
                     // 液泡式底部导航栏
                     Column() {
                         Stack(Alignment.Center) {
                             Row() {}
-                                .width(300)
-                                .height(58)
-                                .borderRadius(29)
-                                .backgroundColor(Color(0xF2F5FA))
+                                .width(292)
+                                .height(52)
+                                .borderRadius(26)
+                                .backgroundColor(Color(0xFCFFFFFF))
+                                .shadow(radius: 6, color: Color(0x08000000))
 
                             Row() {}
-                                .width(112)
-                                .height(42)
-                                .borderRadius(21)
-                                .backgroundColor(Color(0xDDEBFF))
+                                .width(108)
+                                .height(40)
+                                .borderRadius(20)
+                                .backgroundColor(UI_COLOR_PRIMARY_SOFT)
                                 .translateX(this.navBubbleOffsetX)
 
                             Row() {
@@ -94,8 +143,8 @@ class MainIndex {
                                         .fontWeight(if (this.currentIndex == 0) { FontWeight.Bold } else { FontWeight.Normal })
                                         .fontColor(if (this.currentIndex == 0) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
                                 }
-                                .width(112)
-                                .height(42)
+                                .width(108)
+                                .height(40)
                                 .justifyContent(FlexAlign.Center)
                                 .onClick({ _ =>
                                     this.switchTab(0)
@@ -103,7 +152,7 @@ class MainIndex {
 
                                 Row() {}
                                     .width(76)
-                                    .height(42)
+                                    .height(40)
 
                                 Row() {
                                     Text("个人中心")
@@ -111,35 +160,39 @@ class MainIndex {
                                         .fontWeight(if (this.currentIndex == 1) { FontWeight.Bold } else { FontWeight.Normal })
                                         .fontColor(if (this.currentIndex == 1) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
                                 }
-                                .width(112)
-                                .height(42)
+                                .width(108)
+                                .height(40)
                                 .justifyContent(FlexAlign.Center)
                                 .onClick({ _ =>
+                                    this.hideBottomNav = false
                                     this.switchTab(1)
                                 })
                             }
-                            .width(300)
+                            .width(292)
                         }
-                        .width(320)
-                        .height(64)
+                        .width(302)
+                        .height(56)
 
                         Column() {
                             Button("+")
-                                .width(56)
-                                .height(56)
-                                .borderRadius(28)
+                                .width(60)
+                                .height(60)
+                                .borderRadius(30)
                                 .fontSize(30)
                                 .fontWeight(FontWeight.Bold)
                                 .backgroundColor(UI_COLOR_PRIMARY)
                                 .fontColor(Color(0xFFFFFF))
+                                .shadow(radius: 14, color: Color(0x332F6BFF))
+                                .opacity(this.publishBtnOpacity)
                                 .onClick({ =>
-                                    this.switchTab(0)
-                                    this.marketPublishTrigger++
+                                    this.pulsePublishButton()
+                                    this.openPublishFromFab()
                                 })
                             Text("发布需求")
-                                .fontSize(11)
+                                .fontSize(12)
                                 .fontColor(UI_COLOR_TEXT_SECONDARY)
-                                .margin(top: 4)
+                                .fontWeight(FontWeight.Medium)
+                                .margin(top: 6)
                         }
                         .margin(top: -74)
                     }

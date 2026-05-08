@@ -12,11 +12,16 @@ public class StatusMessageView {
 
     func build() {
         if (this.message.size > 0) {
-            Text(this.message)
-                .fontSize(UI_FONT_SIZE_HINT)
-                .fontColor(if (this.isError) { UI_COLOR_ERROR } else { UI_COLOR_SUCCESS })
-                .width(90.percent)
-                .margin(bottom: 10)
+            Row() {
+                Text(this.message)
+                    .fontSize(UI_FONT_SIZE_HINT)
+                    .fontColor(if (this.isError) { UI_COLOR_ERROR } else { UI_COLOR_SUCCESS })
+            }
+            .padding(top: 8, bottom: 8, left: 12, right: 12)
+            .backgroundColor(if (this.isError) { Color(0xFFFFEEF1) } else { UI_COLOR_APPROVED_BG })
+            .borderRadius(UI_RADIUS_INPUT)
+            .width(92.percent)
+            .margin(bottom: 10)
         }
     }
 }
