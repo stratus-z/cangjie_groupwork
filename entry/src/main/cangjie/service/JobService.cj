@@ -136,6 +136,46 @@ public class JobService {
     }
 
     // ==========================================
+    // 业务逻辑提取的辅助复用方法
+    // ==========================================
+    
+    private func checkAuth(onResult: (Bool) -> Unit): Bool {
+        if (this.currentUser.isNone()) { 
+            this.lastErrorMessage = "请先登录"
+            onResult(false)
+            return false 
+        }
+        return true
+    }
+
+    private func handleResult(res: String, errorMsg: String, onResult: (Bool) -> Unit): Unit {
+        if (res.startsWith("success")) {
+            onResult(true)
+        } else {
+            if (this.lastErrorMessage.size == 0) {
+                this.lastErrorMessage = errorMsg
+            }
+            onResult(false)
+        }
+    }
+
+    private func parseUserLoginResult(res: String, u: User, errorMsg: String, onResult: (Bool) -> Unit): Unit {
+        if (res.startsWith("success")) {
+            let parts = res.split("@@")
+            if (parts.size >= 2) {
+                u.totalIncome = Int64.parse(parts[1])
+            }
+            this.currentUser = Some(u)
+            onResult(true)
+        } else {
+            if (this.lastErrorMessage.size == 0) {
+                this.lastErrorMessage = errorMsg
+            }
+            onResult(false)
+        }
+    }
+
+    // ==========================================
     // 业务逻辑全部改为异步回调 (Async Callback)
     // ==========================================
 
@@ -147,14 +187,7 @@ public class JobService {
         }
         let reqBody = "${name}@@${password}"
         this.postAsync("/api/register", reqBody, { res =>
-            if (res == "success") {
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "注册失败：用户名已存在或请求无效"
-                }
-                onResult(false)
-            }
+            this.handleResult(res, "注册失败：用户名已存在或请求无效", onResult)
         })
     }
 
@@ -166,20 +199,7 @@ public class JobService {
         }
         let reqBody = "${name}@@${password}"
         this.postAsync("/api/login", reqBody, { res =>
-            if (res.startsWith("success")) {
-                let parts = res.split("@@")
-                let u = User(name, password: password)
-                if (parts.size >= 2) {
-                    u.totalIncome = Int64.parse(parts[1])
-                }
-                this.currentUser = Some(u)
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "登录失败：用户名或密码错误"
-                }
-                onResult(false)
-            }
+            this.parseUserLoginResult(res, User(name, password: password), "登录失败：用户名或密码错误", onResult)
         })
     }
 
@@ -199,20 +219,7 @@ public class JobService {
         }
         let reqBody = "${name}@@"
         this.postAsync("/api/switchUser", reqBody, { res =>
-            if (res.startsWith("success")) {
-                let parts = res.split("@@")
-                let u = User(name)
-                if (parts.size >= 2) {
-                    u.totalIncome = Int64.parse(parts[1])
-                }
-                this.currentUser = Some(u)
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "切换账号失败"
-                }
-                onResult(false)
-            }
+            this.parseUserLoginResult(res, User(name), "切换账号失败", onResult)
         })
     }
 
@@ -255,11 +262,7 @@ public class JobService {
 
     public func applyForJob(jobId: Int64, contact: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (this.currentUser.isNone()) { 
-            this.lastErrorMessage = "请先登录"
-            onResult(false)
-            return 
-        }
+        if (!this.checkAuth(onResult)) { return }
         if (!this.validateNoReservedDelimiter(contact, "联系方式")) {
             onResult(false)
             return
@@ -267,80 +270,43 @@ public class JobService {
         let name = this.currentUser.getOrThrow().name
         let reqBody = "${jobId}@@${name}@@${contact}"
         this.postAsync("/api/apply", reqBody, { res =>
-            if (res.startsWith("success")) {
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "报名失败：可能重复报名或名额已满"
-                }
-                onResult(false)
-            }
+            this.handleResult(res, "报名失败：可能重复报名或名额已满", onResult)
         })
     }
 
     public func decideApplication(jobId: Int64, applicantName: String, decision: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (this.currentUser.isNone()) { 
-            this.lastErrorMessage = "请先登录"
-            onResult(false)
-            return 
-        }
+        if (!this.checkAuth(onResult)) { return }
         let reqBody = "${jobId}@@${applicantName}@@${decision}"
         this.postAsync("/api/decideApplication", reqBody, { res =>
-            if (res.startsWith("success")) {
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "操作失败：报名状态可能已变化"
-                }
-                onResult(false)
-            }
+            this.handleResult(res, "操作失败：报名状态可能已变化", onResult)
         })
     }
 
     public func removeJob(jobId: Int64, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (this.currentUser.isNone()) { 
-            this.lastErrorMessage = "请先登录"
-            onResult(false)
-            return 
-        }
+        if (!this.checkAuth(onResult)) { return }
         let name = this.currentUser.getOrThrow().name
         this.postAsync("/api/removeJob", "${jobId}@@${name}", { res =>
-            if (res.startsWith("success")) {
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "删除失败：仅发布者可删除"
-                }
-                onResult(false)
-            }
+            this.handleResult(res, "删除失败：仅发布者可删除", onResult)
         })
     }
 
     public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (this.currentUser.isNone()) { 
-            this.lastErrorMessage = "请先登录"
+        if (!this.checkAuth(onResult)) { return }
+        if (!this.validateNoReservedDelimiter(title, "标题") || 
+            !this.validateNoReservedDelimiter(desc, "描述") || 
+            !this.validateNoReservedDelimiter(contactInfo, "联系方式") || 
+            !this.validateNoReservedDelimiter(location, "地点") || 
+            !this.validateNoReservedDelimiter(workingTime, "时间")) {
             onResult(false)
-            return 
+            return
         }
-        if (!this.validateNoReservedDelimiter(title, "标题")) { onResult(false); return }
-        if (!this.validateNoReservedDelimiter(desc, "描述")) { onResult(false); return }
-        if (!this.validateNoReservedDelimiter(contactInfo, "联系方式")) { onResult(false); return }
-        if (!this.validateNoReservedDelimiter(location, "地点")) { onResult(false); return }
-        if (!this.validateNoReservedDelimiter(workingTime, "时间")) { onResult(false); return }
         let name = this.currentUser.getOrThrow().name
         let reqBody = "${title}@@${salary}@@${desc}@@${name}@@${contactInfo}@@${location}@@${workingTime}@@${totalQuota}"
         this.postAsync("/api/publishJob", reqBody, { res =>
-            if (res == "success") {
-                onResult(true)
-            } else {
-                if (this.lastErrorMessage.size == 0) {
-                    this.lastErrorMessage = "发布失败：请检查输入后重试"
-                }
-                onResult(false)
-            }
+            this.handleResult(res, "发布失败：请检查输入后重试", onResult)
         })
     }
 

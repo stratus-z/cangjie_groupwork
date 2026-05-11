@@ -81,36 +81,7 @@ public class AppliedDemandsView {
                     onDelete: { id => this.selectedJob = None }
                 )
             } else {
-                Row() {
-                    Button("←")
-                        .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                        .fontColor(UI_COLOR_TEXT_SECONDARY)
-                        .borderRadius(UI_RADIUS_PILL)
-                        .height(36)
-                        .margin(right: 12)
-                        .onClick({ _ => this.onBack() })
-
-                    Column() {
-                        Text("已报名需求")
-                            .fontSize(24)
-                            .fontWeight(FontWeight.Bold)
-                            .fontColor(UI_COLOR_TEXT_MAIN)
-                        Text("查看你的报名记录和进度")
-                            .fontSize(12)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(top: 2)
-                    }
-                    
-                    Blank()
-
-                    Button("刷新")
-                        .height(34)
-                        .fontSize(13)
-                        .borderRadius(UI_RADIUS_PILL)
-                        .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                        .fontColor(UI_COLOR_PRIMARY)
-                        .onClick({ => this.fetchData() })
-                }.width(92.percent).margin(top: 22, bottom: 18)
+                PageHeaderView(title: "已报名需求", subtitle: "查看你的报名记录和进度", onBack: this.onBack, onRefresh: { => this.fetchData() })
 
                 Refresh(RefreshParams(refreshing: this.isRefreshing)) {
                     Column() {

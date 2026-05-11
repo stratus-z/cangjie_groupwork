@@ -78,36 +78,7 @@ public class MyDemandsView {
                     onRefresh: { => this.onGlobalRefresh() }
                 )
             } else {
-                Row() {
-                    Button("←")
-                        .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                        .fontColor(UI_COLOR_TEXT_SECONDARY)
-                        .borderRadius(UI_RADIUS_PILL)
-                        .height(36)
-                        .margin(right: 12)
-                        .onClick({ _ => this.onBack() })
-
-                    Column() {
-                        Text("我发布的需求")
-                            .fontSize(24)
-                            .fontWeight(FontWeight.Bold)
-                            .fontColor(UI_COLOR_TEXT_MAIN)
-                        Text("查看和管理你发布的岗位")
-                            .fontSize(12)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(top: 2)
-                    }
-                    
-                    Blank()
-
-                    Button("刷新")
-                        .height(34)
-                        .fontSize(13)
-                        .borderRadius(UI_RADIUS_PILL)
-                        .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                        .fontColor(UI_COLOR_PRIMARY)
-                        .onClick({ => this.fetchData() })
-                }.width(92.percent).margin(top: 22, bottom: 18)
+                PageHeaderView(title: "我发布的需求", subtitle: "查看和管理你发布的岗位", onBack: this.onBack, onRefresh: { => this.fetchData() })
 
                 StatusMessageView(message: this.message, isError: this.isError)
 

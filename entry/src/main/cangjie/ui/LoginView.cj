@@ -47,47 +47,22 @@ public class LoginView {
                 .margin(top: 6, bottom: 20)
 
             Column() {
-                Text("用户名")
-                    .fontSize(14)
-                    .fontColor(UI_COLOR_TEXT_SECONDARY)
-                    .width(100.percent)
-                    .margin(bottom: 6)
+                CommonTextInput(
+                    label: "用户名",
+                    textValue: this.username,
+                    placeholderText: "请输入用户名",
+                    onTextChange: { val => this.username = val }
+                )
 
-                TextInput(placeholder: "请输入用户名", text: username)
-                    .onChange({ value: String => this.username = value })
-                    .width(100.percent)
-                    .height(46)
-                    .backgroundColor(UI_COLOR_SURFACE_SOFT)
-                    .borderRadius(UI_RADIUS_INPUT)
-                    .margin(bottom: 14)
+                CommonTextInput(
+                    label: "密码",
+                    textValue: this.password,
+                    placeholderText: "请输入密码",
+                    isPassword: true,
+                    onTextChange: { val => this.password = val }
+                )
 
-                Text("密码")
-                    .fontSize(14)
-                    .fontColor(UI_COLOR_TEXT_SECONDARY)
-                    .width(100.percent)
-                    .margin(bottom: 6)
-
-                TextInput(placeholder: "请输入密码", text: password)
-                    .onChange({ value: String => this.password = value })
-                    .setType(InputType.Password)
-                    .width(100.percent)
-                    .height(46)
-                    .backgroundColor(UI_COLOR_SURFACE_SOFT)
-                    .borderRadius(UI_RADIUS_INPUT)
-                    .margin(bottom: 16)
-
-                if (this.message.size > 0) {
-                    Row() {
-                        Text(this.message)
-                            .fontSize(UI_FONT_SIZE_HINT)
-                            .fontColor(if (this.isError) { UI_COLOR_ERROR } else { UI_COLOR_SUCCESS })
-                    }
-                    .width(100.percent)
-                    .padding(top: 8, bottom: 8, left: 10, right: 10)
-                    .backgroundColor(if (this.isError) { Color(0xFFFFEEF1) } else { UI_COLOR_APPROVED_BG })
-                    .borderRadius(UI_RADIUS_INPUT)
-                    .margin(bottom: 14)
-                }
+                StatusMessageView(message: this.message, isError: this.isError)
 
                 Button(if (isRegisterMode) { "注册并继续" } else { "登录" })
                     .width(100.percent)
