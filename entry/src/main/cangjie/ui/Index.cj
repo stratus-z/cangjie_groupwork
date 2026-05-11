@@ -18,14 +18,15 @@ class MainIndex {
     @State var currentIndex: Int64 = 0
     @State var isLogged: Bool = false // 记录登录态，默认第一次启动时为 false
     @State var globalRefreshCounter: Int64 = 0 // 全局刷新触发器
-    @State var marketPublishTrigger: Int64 = 0
     @State var navBubbleOffsetX: Int64 = -84
-    @State var hideBottomNav: Bool = false
     @State var publishBtnOpacity: Float64 = 1.0
-    @State var isPublishSheetVisible: Bool = false
-    @State var publishLaunchSeq: Int64 = 0
+    @State var isGlobalPublishing: Bool = false
+    @State var publishReturnIndex: Int64 = 0
+    @State var publishSheetTranslateY: Int64 = 1200
+    @State var pendingApplicationCount: Int64 = 0
+    @State var applicationPollSeq: Int64 = 0
 
-    private func switchTab(index: Int64) {
+    private func switchTab(index: Int64): Unit {
         this.currentIndex = index
         this.globalRefreshCounter++
         let targetX = if (index == 0) { -84 } else { 84 }
@@ -34,7 +35,7 @@ class MainIndex {
         })
     }
 
-    private func pulsePublishButton() {
+    private func pulsePublishButton(): Unit {
         animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.publishBtnOpacity = 0.72
         })
@@ -45,32 +46,86 @@ class MainIndex {
         })
     }
 
-    private func openPublishFromFab() {
-        // 先记录一次发布尝试，等 Market 页确认弹层打开后再持续隐藏底栏
-        this.publishLaunchSeq++
-        let launchSeq = this.publishLaunchSeq
-        this.isPublishSheetVisible = false
+    private func openPublishFromFab(): Unit {
+        this.publishReturnIndex = this.currentIndex
+        this.publishSheetTranslateY = 1200
+        this.isGlobalPublishing = true
+    }
 
-        if (this.currentIndex != 0) {
+    private func notifyGlobalRefresh(): Unit {
+        this.globalRefreshCounter++
+        this.refreshPendingApplicationCount()
+    }
+
+    private func closeGlobalPublish(): Unit {
+        animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
+            this.isGlobalPublishing = false
+            this.publishSheetTranslateY = 1200
+            this.currentIndex = this.publishReturnIndex
+            if (this.currentIndex == 0) {
+                this.navBubbleOffsetX = -84
+            } else {
+                this.navBubbleOffsetX = 84
+            }
+        }), { =>
+            this.publishSheetTranslateY = 1200
+        })
+    }
+
+    private func finishGlobalPublishSuccess(): Unit {
+        animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
+            this.isGlobalPublishing = false
+            this.publishSheetTranslateY = 1200
             this.currentIndex = 0
-            this.globalRefreshCounter++
-        } else {
-            this.globalRefreshCounter++
+            this.navBubbleOffsetX = -84
+            this.notifyGlobalRefresh()
+        }), { =>
+            this.publishSheetTranslateY = 1200
+        })
+    }
+
+    private func refreshPendingApplicationCount(): Unit {
+        if (!this.isLogged) {
+            this.pendingApplicationCount = 0
+            return
         }
 
-        animateTo(AnimateParam(duration: 220, curve: Curve.FastOutSlowIn), { =>
-            this.navBubbleOffsetX = -84
-        })
+        let userName = this.backendService.getCurrentUserName()
+        if (userName.size == 0) {
+            this.pendingApplicationCount = 0
+            return
+        }
 
-        Timer.once(Duration.millisecond * 140, { =>
-            this.marketPublishTrigger++
-        })
-
-        // 如果发布弹层未成功打开，自动恢复底栏，避免“点一次后 Tab 永久消失”
-        Timer.once(Duration.millisecond * 900, { =>
-            if (this.publishLaunchSeq == launchSeq && !this.isPublishSheetVisible) {
-                this.hideBottomNav = false
+        this.backendService.getAllJobs({ list =>
+            var count = 0
+            for (job in list) {
+                if (job.publisherName == userName) {
+                    for (app in job.applications) {
+                        if (app.status == "pending") {
+                            count++
+                        }
+                    }
+                }
             }
+            if (count != this.pendingApplicationCount) {
+                this.globalRefreshCounter++
+            }
+            this.pendingApplicationCount = count
+        })
+    }
+
+    private func startApplicationPolling(): Unit {
+        this.applicationPollSeq++
+        this.pollApplications(this.applicationPollSeq)
+    }
+
+    private func pollApplications(seq: Int64): Unit {
+        if (seq != this.applicationPollSeq || !this.isLogged) {
+            return
+        }
+        this.refreshPendingApplicationCount()
+        Timer.once(Duration.millisecond * 3500, { =>
+            this.pollApplications(seq)
         })
     }
 
@@ -79,6 +134,8 @@ class MainIndex {
             // 未登录展示登录界面
             LoginView(service: backendService, onLoginSuccess: { =>
                 this.isLogged = true
+                this.refreshPendingApplicationCount()
+                this.startApplicationPolling()
             })
         } else {
             // 已登录展示应用主功能
@@ -88,12 +145,7 @@ class MainIndex {
                         MarketView(
                             service: backendService,
                             globalRefreshCounter: this.globalRefreshCounter,
-                            publishTrigger: this.marketPublishTrigger,
-                            onGlobalRefresh: { => this.globalRefreshCounter++ },
-                            onPublishVisibilityChange: { visible =>
-                                this.isPublishSheetVisible = visible
-                                this.hideBottomNav = visible
-                            }
+                            onGlobalRefresh: { => this.notifyGlobalRefresh() }
                         )
                     }
                     .width(100.percent)
@@ -107,18 +159,18 @@ class MainIndex {
                                 this.isLogged = false
                                 this.currentIndex = 0
                                 this.navBubbleOffsetX = -84
-                                this.hideBottomNav = false
-                                this.isPublishSheetVisible = false
+                                this.isGlobalPublishing = false
+                                this.pendingApplicationCount = 0
+                                this.applicationPollSeq++
                             },
-                            onGlobalRefresh: { => this.globalRefreshCounter++ }
+                            onGlobalRefresh: { => this.notifyGlobalRefresh() }
                         )
                     }
                     .width(100.percent)
                     .height(100.percent)
                 }
 
-                // 仅在“市场页且发布层可见”时隐藏底栏，避免状态残留导致无法切页
-                if (!(this.currentIndex == 0 && this.isPublishSheetVisible)) {
+                if (!this.isGlobalPublishing) {
                     // 液泡式底部导航栏
                     Column() {
                         Stack(Alignment.Center) {
@@ -154,17 +206,33 @@ class MainIndex {
                                     .width(76)
                                     .height(40)
 
-                                Row() {
-                                    Text("个人中心")
-                                        .fontSize(14)
-                                        .fontWeight(if (this.currentIndex == 1) { FontWeight.Bold } else { FontWeight.Normal })
-                                        .fontColor(if (this.currentIndex == 1) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
+                                Stack(Alignment.TopEnd) {
+                                    Row() {
+                                        Text("个人中心")
+                                            .fontSize(14)
+                                            .fontWeight(if (this.currentIndex == 1) { FontWeight.Bold } else { FontWeight.Normal })
+                                            .fontColor(if (this.currentIndex == 1) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
+                                    }
+                                    .width(108)
+                                    .height(40)
+                                    .justifyContent(FlexAlign.Center)
+
+                                    if (this.pendingApplicationCount > 0) {
+                                        Row() {
+                                            Text(if (this.pendingApplicationCount > 99) { "99+" } else { this.pendingApplicationCount.toString() })
+                                                .fontSize(10)
+                                                .fontColor(Color(0xFFFFFFFF))
+                                                .fontWeight(FontWeight.Bold)
+                                        }
+                                        .height(18)
+                                        .padding(left: 6, right: 6)
+                                        .backgroundColor(UI_COLOR_DANGER)
+                                        .borderRadius(UI_RADIUS_PILL)
+                                    }
                                 }
                                 .width(108)
                                 .height(40)
-                                .justifyContent(FlexAlign.Center)
                                 .onClick({ _ =>
-                                    this.hideBottomNav = false
                                     this.switchTab(1)
                                 })
                             }
@@ -197,6 +265,40 @@ class MainIndex {
                         .margin(top: -74)
                     }
                     .margin(bottom: 8)
+                }
+
+                if (this.isGlobalPublishing) {
+                    Stack() {
+                        Column() {}
+                            .width(100.percent)
+                            .height(100.percent)
+                            .backgroundColor(UI_COLOR_PAGE_BG)
+
+                        Column() {
+                            PublishView(
+                                onAppearSheet: { =>
+                                    animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
+                                        this.publishSheetTranslateY = 0
+                                    })
+                                },
+                                onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
+                                    this.backendService.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
+                                        if (success) {
+                                            this.finishGlobalPublishSuccess()
+                                        }
+                                    })
+                                },
+                                onCancel: { =>
+                                    this.closeGlobalPublish()
+                                }
+                            )
+                        }
+                        .width(100.percent)
+                        .height(100.percent)
+                        .translateY(this.publishSheetTranslateY)
+                    }
+                    .width(100.percent)
+                    .height(100.percent)
                 }
             }
         }

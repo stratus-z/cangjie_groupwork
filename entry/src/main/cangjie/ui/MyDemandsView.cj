@@ -192,7 +192,18 @@ class JobManageView {
     @State var message: String = ""
     @State var isError: Bool = false
 
-    // 🌟 新增：将复杂的 for-in 处理逻辑抽离到类的方法中，避开 build 宏的误判
+    private func refreshCurrentJob() {
+        this.service.getAllJobs({ list =>
+            for (item in list) {
+                if (item.id == this.job.id) {
+                    this.job = item
+                    this.uiRefresh++
+                    return
+                }
+            }
+        })
+    }
+
     private func handleReject(app: Application) {
         this.service.decideApplication(this.job.id, app.name, "reject", { ok =>
             if (ok) {
@@ -204,6 +215,7 @@ class JobManageView {
                 }
                 this.uiRefresh++
                 this.onRefresh()
+                this.refreshCurrentJob()
                 this.isError = false
                 this.message = "已拒绝该报名"
             } else {
@@ -213,7 +225,6 @@ class JobManageView {
         })
     }
 
-    // 🌟 新增：提取同意的逻辑
     private func handleApprove(app: Application) {
         this.service.decideApplication(this.job.id, app.name, "approve", { ok =>
             if (ok) {
@@ -226,6 +237,7 @@ class JobManageView {
                 }
                 this.uiRefresh++
                 this.onRefresh()
+                this.refreshCurrentJob()
                 this.isError = false
                 this.message = "已通过该报名"
             } else {
@@ -255,6 +267,10 @@ class JobManageView {
             .margin(top: 24, bottom: 16)
 
             StatusMessageView(message: this.message, isError: this.isError)
+            Text(this.uiRefresh.toString())
+                .fontSize(1)
+                .fontColor(Color.TRANSPARENT)
+                .height(1)
 
             Text("招募进度: " + job.recruited.toString() + " / " + job.totalQuota.toString())
                 .fontSize(16)

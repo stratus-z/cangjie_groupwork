@@ -19,14 +19,9 @@ public class MarketView {
     var service: JobService
     @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
-    @Watch[onPublishTriggerChanged]
-    @Prop var publishTrigger: Int64
     var onGlobalRefresh: () -> Unit
-    var onPublishVisibilityChange: (Bool) -> Unit
 
     @State var jobs: ArrayList<Job> = ArrayList<Job>()
-    @State var isPublishing: Bool = false
-    @State var publishSheetTranslateY: Int64 = 1200
     @State var selectedJob: Option<Job> = Option<Job>.None
     
     @State var uiRefreshTrigger: Int64 = 0 
@@ -40,36 +35,6 @@ public class MarketView {
 
     func onGlobalRefreshChanged(): Unit {
         this.fetchData()
-    }
-
-    func onPublishTriggerChanged(): Unit {
-        if (this.isPublishing) {
-            // 已经打开时重复点击“发布需求”，保持弹层可见并回到展开位置
-            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
-                this.publishSheetTranslateY = 0
-            })
-            return
-        }
-        this.openPublishSheet()
-    }
-
-    private func openPublishSheet() {
-        this.selectedJob = None
-        this.message = ""
-        this.isError = false
-        this.publishSheetTranslateY = 1200
-        this.isPublishing = true
-        this.onPublishVisibilityChange(true)
-    }
-
-    private func closePublishSheet() {
-        animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
-            this.isPublishing = false
-            this.publishSheetTranslateY = 1200
-            this.onPublishVisibilityChange(false)
-        }), { =>
-            this.publishSheetTranslateY = 1200
-        })
     }
 
     private func fetchData() {
@@ -107,99 +72,53 @@ public class MarketView {
                     }
                 )
             } else {
-                Stack(Alignment.Bottom) {
+                Column() {
                     Column() {
-                        Column() {
-                            Text("校园兼职集市")
-                                .fontSize(28)
-                                .fontWeight(FontWeight.Bold)
-                                .fontColor(UI_COLOR_TEXT_MAIN)
-                            Text("发现靠谱兼职，也可以快速发布你的需求")
-                                .fontSize(13)
-                                .fontColor(UI_COLOR_TEXT_WEAK)
-                                .margin(top: 4)
+                        Text("校园兼职集市")
+                            .fontSize(28)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(UI_COLOR_TEXT_MAIN)
+                        Text("发现靠谱兼职，也可以快速发布你的需求")
+                            .fontSize(13)
+                            .fontColor(UI_COLOR_TEXT_WEAK)
+                            .margin(top: 4)
+                    }
+                    .width(92.percent)
+                    .margin(top: 24, bottom: 16)
+
+                    StatusMessageView(message: this.message, isError: this.isError)
+
+                    Refresh(RefreshParams(refreshing: this.isRefreshing)) {
+                        List(space: 15) {
+                            ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
+                                ListItem() {
+                                    JobCard(
+                                        job: job,
+                                        currentUserName: this.service.getCurrentUserName(),
+                                        refreshCounter: this.uiRefreshTrigger,
+                                        onApply: { id, contact => this.handleApply(id, contact) },
+                                        onDelete: { id => this.handleDelete(id) },
+                                        onCardClick: { => this.selectedJob = Some(job) }
+                                    )
+                                }
+                            })
+                            ListItem() {
+                                Row() {}
+                                    .height(118)
+                            }
                         }
                         .width(92.percent)
-                        .margin(top: 24, bottom: 16)
-
-                        StatusMessageView(message: this.message, isError: this.isError)
-
-                        Refresh(RefreshParams(refreshing: this.isRefreshing)) {
-                            List(space: 15) {
-                                ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
-                                    ListItem() {
-                                        JobCard(
-                                            job: job,
-                                            currentUserName: this.service.getCurrentUserName(),
-                                            refreshCounter: this.uiRefreshTrigger,
-                                            onApply: { id, contact => this.handleApply(id, contact) },
-                                            onDelete: { id => this.handleDelete(id) },
-                                            onCardClick: { => this.selectedJob = Some(job) }
-                                        )
-                                    }
-                                })
-                                ListItem() {
-                                    Row() {}
-                                        .height(118)
-                                }
-                            }
-                            .width(92.percent)
-                            .layoutWeight(1)
-                            .padding(bottom: 16)
-                        }
-                        .onRefreshing({ =>
-                            if (!this.isRefreshing) {
-                                this.isRefreshing = true
-                                this.fetchData()
-                            }
-                        })
-                        .width(100.percent)
                         .layoutWeight(1)
+                        .padding(bottom: 16)
                     }
-                    .width(100.percent)
-                    .height(100.percent)
-
-                    if (this.isPublishing) {
-                        Stack() {
-                            // 纯不透明底色，避免看见后面内容
-                            Column() {}
-                                .width(100.percent)
-                                .height(100.percent)
-                                .backgroundColor(UI_COLOR_PAGE_BG)
-
-                            Column() {
-                                PublishView(
-                                    onAppearSheet: { =>
-                                        animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
-                                            this.publishSheetTranslateY = 0
-                                        })
-                                    },
-                                    onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
-                                        this.service.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
-                                            if (success) {
-                                                this.isError = false
-                                                this.message = "发布成功"
-                                                this.onGlobalRefresh()
-                                                this.closePublishSheet()
-                                            } else {
-                                                this.isError = true
-                                                this.message = this.service.getLastError()
-                                            }
-                                        })
-                                    },
-                                    onCancel: { =>
-                                        this.closePublishSheet()
-                                        this.message = ""
-                                    }
-                                )
-                            }
-                            .width(100.percent)
-                            .height(100.percent)
-                            .translateY(this.publishSheetTranslateY)
+                    .onRefreshing({ =>
+                        if (!this.isRefreshing) {
+                            this.isRefreshing = true
+                            this.fetchData()
                         }
-                        .width(100.percent)
-                        .height(100.percent)
-                    }
+                    })
+                    .width(100.percent)
+                    .layoutWeight(1)
                 }
                 .width(100.percent)
                 .height(100.percent)
