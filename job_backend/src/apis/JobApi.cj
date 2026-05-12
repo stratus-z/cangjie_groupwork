@@ -105,13 +105,15 @@ public func getJobs(): (String, String) {
         jobJson.put("contactInfo", JsonString(job.contactInfo))
         jobJson.put("location", JsonString(job.location))
         jobJson.put("workingTime", JsonString(job.workingTime))
-        let appJson = JsonObject()
+        let appsJson = JsonArray()
         for(app in job.applications) {
+            let appJson = JsonObject()
             appJson.put("name",JsonString(app.name))
-                appJson.put("contactInfo",JsonString(app.contactInfo))
-                appJson.put("status",JsonString(app.contactInfo))
+            appJson.put("contactInfo",JsonString(app.contactInfo))
+            appJson.put("status",JsonString(app.status))
+            appsJson.add(appJson)
         }
-        jobJson.put("applications", appJson)
+        jobJson.put("applications", appsJson)
         jobJson.put("totalQuota", JsonInt(job.totalQuota))
         jobJson.put("recruited", JsonInt(job.recruited))
         jobsJson.add(jobJson)
@@ -264,6 +266,7 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
                         }
                     }
                     else {
+                        status = "200 OK"
                         job.applications.remove(index .. index + 1)
                     }
                     break
@@ -397,14 +400,18 @@ public func publishJob(headers: HashMap<String, String>, body: String): (String,
             respBody.put("message", JsonString("field 'totalQuota' not founded"))
             return (status, respBody.toString())
     }
-    if (!tokens.contains(name) || token != tokens[name]) {
+    if (!users.contains(name)) {
+        status = "401 Unauthorized"
+        respBody.put("message", JsonString("no such user"))
+    }
+    else if (token != tokens[name]) {
         status = "401 Unauthorized"
         respBody.put("message", JsonString("you can't do this"))
-        return (status, respBody.toString())
     }
-    status = "200 OK"
-    jobs.add(Job(nextJobId, title, salary, desc, name, contactInfo, location, workingTime, totalQuota))
-    nextJobId += 1
-    respBody.put("message", JsonString("job published"))
+    else{
+        status = "200 OK"
+        jobs.add(Job(nextJobId, title, salary, desc, name, contactInfo, location, workingTime, totalQuota))
+        nextJobId += 1
+    }
     return (status, respBody.toString())
 }

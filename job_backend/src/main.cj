@@ -22,6 +22,9 @@ func getHttpRequest(client: TcpSocket): (String, String, HashMap<String, String>
         return (method, path, headers, body)
     }
     var reqStr = String.fromUtf8(buf[0 .. bytesRead])
+    // println("*******************")
+    // println(reqStr)
+    // println("*******************")
     let parts = reqStr.split("\r\n\r\n")
     let lines = parts[0].split("\r\n")
     let firstLineParts = lines[0].split(" ")
