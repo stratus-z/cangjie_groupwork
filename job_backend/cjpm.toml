@@ -12,6 +12,9 @@
 
 [dependencies]
 
+[target.aarch64-apple-darwin]
+  [target.aarch64-apple-darwin.bin-dependencies]
+    path-option = ["./lib/macos/stdx"]
 
 [target.x86_64-w64-mingw32]
   [target.x86_64-w64-mingw32.bin-dependencies]

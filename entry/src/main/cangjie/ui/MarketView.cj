@@ -40,6 +40,15 @@ public class MarketView {
     private func fetchData() {
         this.service.getAllJobs({ list =>
             this.jobs = list
+            if (this.selectedJob.isSome()) {
+                let selectedId = this.selectedJob.getOrThrow().id
+                for (job in list) {
+                    if (job.id == selectedId) {
+                        this.selectedJob = Some(job)
+                        break
+                    }
+                }
+            }
             this.uiRefreshTrigger++ 
             if (this.isRefreshing) {
                 Timer.once(Duration.millisecond * 420, { =>

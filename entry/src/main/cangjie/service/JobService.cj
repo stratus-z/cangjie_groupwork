@@ -6,6 +6,7 @@ package ohos_app_cangjie_entry.service
 import ohos.net.http.*   
 import std.collection.*
 import std.convert.*
+import stdx.encoding.json.*
 import ohos_app_cangjie_entry.models.*
 
 public class RequestState {
@@ -25,22 +26,11 @@ public class JobService {
     private let baseUrl = "http://10.0.2.2:8080" 
     private let maxRetryCount: Int64 = 1
     private var pendingRequestCount: Int64 = 0
+    private var authToken: String = ""
     
     public init() {
         this.currentUser = None
         this.lastErrorMessage = ""
-    }
-
-    private func containsReservedDelimiter(value: String): Bool {
-        return value.indexOf("@@").isSome() || value.indexOf("||").isSome() || value.indexOf(";;").isSome()
-    }
-
-    private func validateNoReservedDelimiter(value: String, fieldName: String): Bool {
-        if (this.containsReservedDelimiter(value)) {
-            this.lastErrorMessage = "${fieldName} 不能包含 @@、|| 或 ;;"
-            return false
-        }
-        return true
     }
 
     private func clearError() {
@@ -127,6 +117,21 @@ public class JobService {
         this.requestAsync(path, options, this.maxRetryCount, callback)
     }
 
+    private func postJsonAsync(path: String, bodyStr: String, needAuth: Bool, callback: (String) -> Unit): Unit {
+        let headers = HashMap<String, String>()
+        headers["Content-Type"] = "application/json"
+        if (needAuth && this.authToken.size > 0) {
+            headers["Authorization"] = "Bearer " + this.authToken
+        }
+        let options = HttpRequestOptions(
+            method: RequestMethod.POST,
+            extraData: HttpData.STRING_DATA(bodyStr),
+            expectDataType: HttpDataType.STRING,
+            header: headers
+        )
+        this.requestAsync(path, options, this.maxRetryCount, callback)
+    }
+
     private func getAsync(path: String, callback: (String) -> Unit): Unit {
         let options = HttpRequestOptions(
             method: RequestMethod.GET,
@@ -140,7 +145,7 @@ public class JobService {
     // ==========================================
     
     private func checkAuth(onResult: (Bool) -> Unit): Bool {
-        if (this.currentUser.isNone()) { 
+        if (this.currentUser.isNone() || this.authToken.size == 0) { 
             this.lastErrorMessage = "请先登录"
             onResult(false)
             return false 
@@ -148,11 +153,26 @@ public class JobService {
         return true
     }
 
+    private func getBackendMessage(res: String): String {
+        try {
+            let obj = JsonValue.fromStr(res).asObject()
+            match (obj.get("message")) {
+                case Some(v) => return v.asString().getValue()
+                case None => return ""
+            }
+        } catch (e: Exception) {
+            return ""
+        }
+    }
+
     private func handleResult(res: String, errorMsg: String, onResult: (Bool) -> Unit): Unit {
-        if (res.startsWith("success")) {
+        if (res != "error" && this.getBackendMessage(res).size == 0) {
             onResult(true)
         } else {
-            if (this.lastErrorMessage.size == 0) {
+            let backendMsg = this.getBackendMessage(res)
+            if (backendMsg.size > 0) {
+                this.lastErrorMessage = backendMsg
+            } else if (this.lastErrorMessage.size == 0) {
                 this.lastErrorMessage = errorMsg
             }
             onResult(false)
@@ -160,15 +180,27 @@ public class JobService {
     }
 
     private func parseUserLoginResult(res: String, u: User, errorMsg: String, onResult: (Bool) -> Unit): Unit {
-        if (res.startsWith("success")) {
-            let parts = res.split("@@")
-            if (parts.size >= 2) {
-                u.totalIncome = Int64.parse(parts[1])
+        try {
+            let obj = JsonValue.fromStr(res).asObject()
+            match (obj.get("token")) {
+                case Some(v) =>
+                    this.authToken = v.asString().getValue()
+                case None =>
+                    this.lastErrorMessage = errorMsg
+                    onResult(false)
+                    return
+            }
+            match (obj.get("totalIncome")) {
+                case Some(v) => u.totalIncome = v.asInt().getValue()
+                case None => ()
             }
             this.currentUser = Some(u)
             onResult(true)
-        } else {
-            if (this.lastErrorMessage.size == 0) {
+        } catch (e: Exception) {
+            let backendMsg = this.getBackendMessage(res)
+            if (backendMsg.size > 0) {
+                this.lastErrorMessage = backendMsg
+            } else if (this.lastErrorMessage.size == 0) {
                 this.lastErrorMessage = errorMsg
             }
             onResult(false)
@@ -181,30 +213,27 @@ public class JobService {
 
     public func registerUser(name: String, password: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (!this.validateNoReservedDelimiter(name, "用户名") || !this.validateNoReservedDelimiter(password, "密码")) {
-            onResult(false)
-            return
-        }
-        let reqBody = "${name}@@${password}"
-        this.postAsync("/api/register", reqBody, { res =>
+        let reqBody = JsonObject()
+        reqBody.put("name", JsonString(name))
+        reqBody.put("password", JsonString(password))
+        this.postJsonAsync("/api/register", reqBody.toString(), false, { res =>
             this.handleResult(res, "注册失败：用户名已存在或请求无效", onResult)
         })
     }
 
     public func login(name: String, password: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (!this.validateNoReservedDelimiter(name, "用户名") || !this.validateNoReservedDelimiter(password, "密码")) {
-            onResult(false)
-            return
-        }
-        let reqBody = "${name}@@${password}"
-        this.postAsync("/api/login", reqBody, { res =>
+        let reqBody = JsonObject()
+        reqBody.put("name", JsonString(name))
+        reqBody.put("password", JsonString(password))
+        this.postJsonAsync("/api/login", reqBody.toString(), false, { res =>
             this.parseUserLoginResult(res, User(name, password: password), "登录失败：用户名或密码错误", onResult)
         })
     }
 
     public func logout(): Unit {
         this.currentUser = None
+        this.authToken = ""
     }
 
     public func isLoggedIn(): Bool {
@@ -213,19 +242,13 @@ public class JobService {
 
     public func switchUser(name: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
-        if (!this.validateNoReservedDelimiter(name, "用户名")) {
-            onResult(false)
-            return
-        }
-        let reqBody = "${name}@@"
-        this.postAsync("/api/switchUser", reqBody, { res =>
-            this.parseUserLoginResult(res, User(name), "切换账号失败", onResult)
-        })
+        this.lastErrorMessage = "当前后端不支持免密切换账号，请退出后重新登录"
+        onResult(false)
     }
 
     public func getAllJobs(onResult: (ArrayList<Job>) -> Unit): Unit {
         this.clearError()
-        this.getAsync("/api/jobs", { res =>
+        this.getAsync("/api/getJobs", { res =>
             let jobsList = ArrayList<Job>()
             if (res == "error" || res.size == 0) { 
                 onResult(jobsList)
@@ -233,26 +256,66 @@ public class JobService {
             }
 
             try {
-                let lines = res.split("\n", removeEmpty: true)
-                for (line in lines) {
-                    let fields = line.split("@@")
-                    if (fields.size >= 10) {
-                        let j = Job(Int64.parse(fields[0]), fields[1], Int64.parse(fields[2]), fields[3], fields[4], contactInfo: fields[5], location: fields[6], workingTime: fields[7], totalQuota: Int64.parse(fields[8]))
-                        j.recruited = Int64.parse(fields[9])
-                        if (fields.size >= 11 && fields[10].size > 0) {
-                            let apps = fields[10].split("||", removeEmpty: true)
-                            for (a in apps) {
-                                let appParts = a.split(";;", removeEmpty: true)
-                                if (appParts.size >= 3) {
-                                    j.applications.append(Application(appParts[0], appParts[1], appParts[2]))
-                                }
+                let root = JsonValue.fromStr(res).asObject()
+                let jobsJson = root["jobs"].asArray()
+                var jobIndex = 0
+                while (true) {
+                    match (jobsJson.get(jobIndex)) {
+                        case Some(jobValue) =>
+                            let jobObj = jobValue.asObject()
+                            let contact = match (jobObj.get("contactInfo")) {
+                                case Some(v) => v.asString().getValue()
+                                case None => ""
                             }
-                        }
-                        jobsList.append(j)
+                            let location = match (jobObj.get("location")) {
+                                case Some(v) => v.asString().getValue()
+                                case None => ""
+                            }
+                            let workingTime = match (jobObj.get("workingTime")) {
+                                case Some(v) => v.asString().getValue()
+                                case None => ""
+                            }
+                            let j = Job(
+                                jobObj["id"].asInt().getValue(),
+                                jobObj["title"].asString().getValue(),
+                                jobObj["salary"].asInt().getValue(),
+                                jobObj["desc"].asString().getValue(),
+                                jobObj["publisherName"].asString().getValue(),
+                                contactInfo: contact,
+                                location: location,
+                                workingTime: workingTime,
+                                totalQuota: jobObj["totalQuota"].asInt().getValue()
+                            )
+                            match (jobObj.get("recruited")) {
+                                case Some(v) => j.recruited = v.asInt().getValue()
+                                case None => ()
+                            }
+                            match (jobObj.get("applications")) {
+                                case Some(appValue) =>
+                                    let appsJson = appValue.asArray()
+                                    var appIndex = 0
+                                    while (true) {
+                                        match (appsJson.get(appIndex)) {
+                                            case Some(appItem) =>
+                                                let appObj = appItem.asObject()
+                                                j.applications.append(Application(
+                                                    appObj["name"].asString().getValue(),
+                                                    appObj["contactInfo"].asString().getValue(),
+                                                    appObj["status"].asString().getValue()
+                                                ))
+                                                appIndex++
+                                            case None => break
+                                        }
+                                    }
+                                case None => ()
+                            }
+                            jobsList.append(j)
+                            jobIndex++
+                        case None => break
                     }
                 }
             } catch (e: Exception) {
-                this.lastErrorMessage = "数据解析失败：请检查输入中是否包含 @@、||、;;"
+                this.lastErrorMessage = "数据解析失败"
                 onResult(ArrayList<Job>())
                 return
             }
@@ -263,13 +326,12 @@ public class JobService {
     public func applyForJob(jobId: Int64, contact: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
         if (!this.checkAuth(onResult)) { return }
-        if (!this.validateNoReservedDelimiter(contact, "联系方式")) {
-            onResult(false)
-            return
-        }
         let name = this.currentUser.getOrThrow().name
-        let reqBody = "${jobId}@@${name}@@${contact}"
-        this.postAsync("/api/apply", reqBody, { res =>
+        let reqBody = JsonObject()
+        reqBody.put("jobId", JsonInt(jobId))
+        reqBody.put("name", JsonString(name))
+        reqBody.put("contact", JsonString(contact))
+        this.postJsonAsync("/api/apply", reqBody.toString(), true, { res =>
             this.handleResult(res, "报名失败：可能重复报名或名额已满", onResult)
         })
     }
@@ -277,8 +339,11 @@ public class JobService {
     public func decideApplication(jobId: Int64, applicantName: String, decision: String, onResult: (Bool) -> Unit): Unit {
         this.clearError()
         if (!this.checkAuth(onResult)) { return }
-        let reqBody = "${jobId}@@${applicantName}@@${decision}"
-        this.postAsync("/api/decideApplication", reqBody, { res =>
+        let reqBody = JsonObject()
+        reqBody.put("jobId", JsonInt(jobId))
+        reqBody.put("applicantName", JsonString(applicantName))
+        reqBody.put("decision", JsonString(decision))
+        this.postJsonAsync("/api/decideApplication", reqBody.toString(), true, { res =>
             this.handleResult(res, "操作失败：报名状态可能已变化", onResult)
         })
     }
@@ -286,8 +351,9 @@ public class JobService {
     public func removeJob(jobId: Int64, onResult: (Bool) -> Unit): Unit {
         this.clearError()
         if (!this.checkAuth(onResult)) { return }
-        let name = this.currentUser.getOrThrow().name
-        this.postAsync("/api/removeJob", "${jobId}@@${name}", { res =>
+        let reqBody = JsonObject()
+        reqBody.put("jobId", JsonInt(jobId))
+        this.postJsonAsync("/api/removeJob", reqBody.toString(), true, { res =>
             this.handleResult(res, "删除失败：仅发布者可删除", onResult)
         })
     }
@@ -295,17 +361,17 @@ public class JobService {
     public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64, onResult: (Bool) -> Unit): Unit {
         this.clearError()
         if (!this.checkAuth(onResult)) { return }
-        if (!this.validateNoReservedDelimiter(title, "标题") || 
-            !this.validateNoReservedDelimiter(desc, "描述") || 
-            !this.validateNoReservedDelimiter(contactInfo, "联系方式") || 
-            !this.validateNoReservedDelimiter(location, "地点") || 
-            !this.validateNoReservedDelimiter(workingTime, "时间")) {
-            onResult(false)
-            return
-        }
         let name = this.currentUser.getOrThrow().name
-        let reqBody = "${title}@@${salary}@@${desc}@@${name}@@${contactInfo}@@${location}@@${workingTime}@@${totalQuota}"
-        this.postAsync("/api/publishJob", reqBody, { res =>
+        let reqBody = JsonObject()
+        reqBody.put("title", JsonString(title))
+        reqBody.put("salary", JsonInt(salary))
+        reqBody.put("desc", JsonString(desc))
+        reqBody.put("name", JsonString(name))
+        reqBody.put("contactInfo", JsonString(contactInfo))
+        reqBody.put("location", JsonString(location))
+        reqBody.put("workingTime", JsonString(workingTime))
+        reqBody.put("totalQuota", JsonInt(totalQuota))
+        this.postJsonAsync("/api/publishJob", reqBody.toString(), true, { res =>
             this.handleResult(res, "发布失败：请检查输入后重试", onResult)
         })
     }

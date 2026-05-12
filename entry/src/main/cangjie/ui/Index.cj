@@ -25,6 +25,7 @@ class MainIndex {
     @State var publishSheetTranslateY: Int64 = 1200
     @State var pendingApplicationCount: Int64 = 0
     @State var applicationPollSeq: Int64 = 0
+    @State var jobsSnapshot: String = ""
 
     private func switchTab(index: Int64): Unit {
         this.currentIndex = index
@@ -54,7 +55,7 @@ class MainIndex {
 
     private func notifyGlobalRefresh(): Unit {
         this.globalRefreshCounter++
-        this.refreshPendingApplicationCount()
+        this.refreshRemoteState()
     }
 
     private func closeGlobalPublish(): Unit {
@@ -84,21 +85,25 @@ class MainIndex {
         })
     }
 
-    private func refreshPendingApplicationCount(): Unit {
+    private func refreshRemoteState(): Unit {
         if (!this.isLogged) {
             this.pendingApplicationCount = 0
+            this.jobsSnapshot = ""
             return
         }
 
         let userName = this.backendService.getCurrentUserName()
         if (userName.size == 0) {
             this.pendingApplicationCount = 0
+            this.jobsSnapshot = ""
             return
         }
 
         this.backendService.getAllJobs({ list =>
             var count = 0
+            var snapshot = ""
             for (job in list) {
+                snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
                 if (job.publisherName == userName) {
                     for (app in job.applications) {
                         if (app.status == "pending") {
@@ -106,10 +111,15 @@ class MainIndex {
                         }
                     }
                 }
+                for (app in job.applications) {
+                    snapshot += app.name + "-" + app.status + ";"
+                }
+                snapshot += "|"
             }
-            if (count != this.pendingApplicationCount) {
+            if (this.jobsSnapshot.size > 0 && snapshot != this.jobsSnapshot) {
                 this.globalRefreshCounter++
             }
+            this.jobsSnapshot = snapshot
             this.pendingApplicationCount = count
         })
     }
@@ -123,7 +133,7 @@ class MainIndex {
         if (seq != this.applicationPollSeq || !this.isLogged) {
             return
         }
-        this.refreshPendingApplicationCount()
+        this.refreshRemoteState()
         Timer.once(Duration.millisecond * 3500, { =>
             this.pollApplications(seq)
         })
@@ -134,7 +144,7 @@ class MainIndex {
             // 未登录展示登录界面
             LoginView(service: backendService, onLoginSuccess: { =>
                 this.isLogged = true
-                this.refreshPendingApplicationCount()
+                this.refreshRemoteState()
                 this.startApplicationPolling()
             })
         } else {

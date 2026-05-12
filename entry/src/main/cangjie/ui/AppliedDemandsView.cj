@@ -59,6 +59,15 @@ public class AppliedDemandsView {
                 }
             }
             this.appliedJobs = filteredJobs
+            if (this.selectedJob.isSome()) {
+                let selectedId = this.selectedJob.getOrThrow().id
+                for (job in filteredJobs) {
+                    if (job.id == selectedId) {
+                        this.selectedJob = Some(job)
+                        break
+                    }
+                }
+            }
             this.uiRefreshTrigger++
             if (this.isRefreshing) {
                 Timer.once(Duration.millisecond * 320, { =>
