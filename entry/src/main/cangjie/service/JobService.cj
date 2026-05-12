@@ -3,7 +3,8 @@
  */
 package ohos_app_cangjie_entry.service
 
-import ohos.net.http.*   
+import ohos.net.http.*
+import ohos.business_exception.BusinessException
 import std.collection.*
 import std.convert.*
 import stdx.encoding.json.*
@@ -71,13 +72,17 @@ public class JobService {
         let httpRequest = createHttp()
         let url = this.baseUrl + path
 
-        httpRequest.request(url, { err, data =>
+        httpRequest.request(url, options, { err: Option<BusinessException>, data: Option<HttpResponse> =>
             if (err.isNone()) {
                 if (let Some(resp) <- data) {
                     this.markRequestEnd()
                     this.lastErrorMessage = ""
                     this.requestState.lastError = ""
-                    callback(resp.result.toString())
+                    let resultStr = match (resp.result) {
+                        case HttpData.StringData(str) => str
+                        case _ => ""
+                    }
+                    callback(resultStr)
                 } else {
                     this.markRequestEnd()
                     if (retryLeft > 0) {
@@ -105,14 +110,14 @@ public class JobService {
                 callback("error")
             }
             httpRequest.destroy()
-        }, options: options)
+        })
     }
 
     private func postAsync(path: String, bodyStr: String, callback: (String) -> Unit): Unit {
         let options = HttpRequestOptions(
-            method: RequestMethod.POST,
-            extraData: HttpData.STRING_DATA(bodyStr),
-            expectDataType: HttpDataType.STRING
+            method: RequestMethod.Post,
+            extraData: HttpData.StringData(bodyStr),
+            expectDataType: HttpDataType.StringValue
         )
         this.requestAsync(path, options, this.maxRetryCount, callback)
     }
@@ -124,9 +129,9 @@ public class JobService {
             headers["Authorization"] = "Bearer " + this.authToken
         }
         let options = HttpRequestOptions(
-            method: RequestMethod.POST,
-            extraData: HttpData.STRING_DATA(bodyStr),
-            expectDataType: HttpDataType.STRING,
+            method: RequestMethod.Post,
+            extraData: HttpData.StringData(bodyStr),
+            expectDataType: HttpDataType.StringValue,
             header: headers
         )
         this.requestAsync(path, options, this.maxRetryCount, callback)
@@ -134,8 +139,8 @@ public class JobService {
 
     private func getAsync(path: String, callback: (String) -> Unit): Unit {
         let options = HttpRequestOptions(
-            method: RequestMethod.GET,
-            expectDataType: HttpDataType.STRING
+            method: RequestMethod.Get,
+            expectDataType: HttpDataType.StringValue
         )
         this.requestAsync(path, options, this.maxRetryCount, callback)
     }
@@ -298,7 +303,7 @@ public class JobService {
                                         match (appsJson.get(appIndex)) {
                                             case Some(appItem) =>
                                                 let appObj = appItem.asObject()
-                                                j.applications.append(Application(
+                                                j.applications.add(Application(
                                                     appObj["name"].asString().getValue(),
                                                     appObj["contactInfo"].asString().getValue(),
                                                     appObj["status"].asString().getValue()
@@ -309,7 +314,7 @@ public class JobService {
                                     }
                                 case None => ()
                             }
-                            jobsList.append(j)
+                            jobsList.add(j)
                             jobIndex++
                         case None => break
                     }

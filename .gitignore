@@ -21,3 +21,6 @@ AGENTS.md
 skills-lock.json
 .nvim.lua
 job_backend/.cache
+
+**/IDL_Dependencies_List~
+**/build-script-cache

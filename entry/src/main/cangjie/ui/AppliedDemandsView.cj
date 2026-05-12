@@ -4,10 +4,10 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
-import std.collection.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
+import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.models.Job
@@ -17,7 +17,6 @@ import ohos_app_cangjie_entry.service.JobService
 @Component
 public class AppliedDemandsView {
     var service: JobService
-    @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
     var onGlobalRefresh: () -> Unit
     var onBack: () -> Unit
@@ -36,7 +35,7 @@ public class AppliedDemandsView {
     }
 
     private func fetchData() {
-        this.service.getAllJobs({ list =>
+        this.service.getAllJobs({ list: ArrayList<Job> =>
             let filteredJobs = ArrayList<Job>()
             let userName = this.service.getCurrentUserName()
             if (userName.size == 0) {
@@ -55,7 +54,7 @@ public class AppliedDemandsView {
                     if (a.name == userName) { applied = true; break }
                 }
                 if (applied) {
-                    filteredJobs.append(job)
+                    filteredJobs.add(job)
                 }
             }
             this.appliedJobs = filteredJobs
@@ -86,13 +85,13 @@ public class AppliedDemandsView {
                     job: this.selectedJob.getOrThrow(),
                     currentUserName: this.service.getCurrentUserName(),
                     onBack: { => this.selectedJob = None },
-                    onApply: { id, contact => this.selectedJob = None },
-                    onDelete: { id => this.selectedJob = None }
+                    onApply: { id: Int64, contact: String => this.selectedJob = None },
+                    onDelete: { id: Int64 => this.selectedJob = None }
                 )
             } else {
                 PageHeaderView(title: "已报名需求", subtitle: "查看你的报名记录和进度", onBack: this.onBack, onRefresh: { => this.fetchData() })
 
-                Refresh(RefreshParams(refreshing: this.isRefreshing)) {
+                Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
                     Column() {
                         if (this.appliedJobs.size == 0) {
                             EmptyStateView(text: "暂无已报名的需求")
@@ -104,8 +103,8 @@ public class AppliedDemandsView {
                                             job: job,
                                             currentUserName: this.service.getCurrentUserName(),
                                             refreshCounter: this.uiRefreshTrigger,
-                                            onApply: { id, contact => },
-                                            onDelete: { id => },
+                                            onApply: { id: Int64, contact: String => },
+                                            onDelete: { id: Int64 => },
                                             onCardClick: { => this.selectedJob = Some(job) }
                                         )
                                     }

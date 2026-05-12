@@ -4,10 +4,10 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
-import std.collection.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
+import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.models.Job
@@ -17,7 +17,6 @@ import ohos_app_cangjie_entry.service.JobService
 @Component
 public class MarketView {
     var service: JobService
-    @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
     var onGlobalRefresh: () -> Unit
 
@@ -38,7 +37,7 @@ public class MarketView {
     }
 
     private func fetchData() {
-        this.service.getAllJobs({ list =>
+        this.service.getAllJobs({ list: ArrayList<Job> =>
             this.jobs = list
             if (this.selectedJob.isSome()) {
                 let selectedId = this.selectedJob.getOrThrow().id
@@ -71,11 +70,11 @@ public class MarketView {
                     job: this.selectedJob.getOrThrow(),
                     currentUserName: this.service.getCurrentUserName(),
                     onBack: { => this.selectedJob = None },
-                    onApply: { id, contact =>
+                    onApply: { id: Int64, contact: String =>
                         this.handleApply(id, contact)
                         this.selectedJob = None
                     },
-                    onDelete: { id =>
+                    onDelete: { id: Int64 =>
                         this.handleDelete(id)
                         this.selectedJob = None
                     }
@@ -97,7 +96,7 @@ public class MarketView {
 
                     StatusMessageView(message: this.message, isError: this.isError)
 
-                    Refresh(RefreshParams(refreshing: this.isRefreshing)) {
+                    Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
                         List(space: 15) {
                             ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
                                 ListItem() {
@@ -105,7 +104,7 @@ public class MarketView {
                                         job: job,
                                         currentUserName: this.service.getCurrentUserName(),
                                         refreshCounter: this.uiRefreshTrigger,
-                                        onApply: { id, contact => this.handleApply(id, contact) },
+                                        onApply: { id: Int64, contact: String => this.handleApply(id, contact) },
                                         onDelete: { id => this.handleDelete(id) },
                                         onCardClick: { => this.selectedJob = Some(job) }
                                     )
@@ -147,13 +146,13 @@ public class MarketView {
         }
         for (i in 0..this.jobs.size) {
             if (this.jobs[i].id == jobId) {
-                this.jobs[i].applications.append(Application(currentUserName, contact, "pending"))
+                this.jobs[i].applications.add(Application(currentUserName, contact, "pending"))
                 break
             }
         }
         this.uiRefreshTrigger++ 
         
-        this.service.applyForJob(jobId, contact, { success =>
+        this.service.applyForJob(jobId, contact, { success: Bool =>
             if (success) {
                 this.isError = false
                 this.message = "报名成功，等待审核"
@@ -170,13 +169,13 @@ public class MarketView {
         let newJobs = ArrayList<Job>()
         for (i in 0..this.jobs.size) {
             if (this.jobs[i].id != jobId) {
-                newJobs.append(this.jobs[i])
+                newJobs.add(this.jobs[i])
             }
         }
         this.jobs = newJobs
         this.uiRefreshTrigger++ 
 
-        this.service.removeJob(jobId, { success =>
+        this.service.removeJob(jobId, { success: Bool =>
             if (success) {
                 this.isError = false
                 this.message = "删除成功"
@@ -230,11 +229,11 @@ class JobCard {
     }
 
     private func triggerCardClick() {
-        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.cardOpacity = 0.75
         })
         Timer.once(Duration.millisecond * 95, { =>
-            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.cardOpacity = 1.0
             })
             this.onCardClick()
@@ -272,7 +271,7 @@ class JobCard {
                         .padding(left: 12, right: 12)
                         .backgroundColor(UI_COLOR_DANGER)
                         .borderRadius(UI_RADIUS_PILL)
-                        .onClick({ _ => onDelete(job.id) })
+                        .onClick({ _: ClickEvent => onDelete(job.id) })
                 } else {
                     Row() {
                         Text(this.getStatusText())
@@ -332,10 +331,10 @@ class JobCard {
         .padding(top: 20, bottom: 20, left: 18, right: 18)
         .backgroundColor(UI_COLOR_CARD_BG)
         .borderRadius(UI_RADIUS_CARD)
-        .shadow(radius: 10, color: Color(0x10000000))
+        .shadow(radius: Float64(10), color: Color(0x10000000))
         .opacity(this.cardOpacity)
         .width(100.percent)
-        .onClick({ _ => this.triggerCardClick() })
+        .onClick({ _: ClickEvent => this.triggerCardClick() })
     }
 }
 
@@ -378,7 +377,7 @@ class JobDetailView {
         Column() {
             Row() {
                 Button("←")
-                    .onClick({ _ => this.onBack() })
+                    .onClick({ _: ClickEvent => this.onBack() })
                     .margin(right: 20)
                     .backgroundColor(UI_COLOR_PRIMARY_SOFT)
                     .fontColor(UI_COLOR_TEXT_SECONDARY)
@@ -476,7 +475,7 @@ class JobDetailView {
                             .backgroundColor(UI_COLOR_DANGER)
                             .fontColor(Color(0xFFFFFFFF))
                             .borderRadius(UI_RADIUS_PILL)
-                            .onClick({ _ => this.onDelete(job.id) })
+                            .onClick({ _: ClickEvent => this.onDelete(job.id) })
                     }
 
                     // 🌟 修复点：移除了原本在这里的 let 语句，直接调用属性
@@ -488,14 +487,14 @@ class JobDetailView {
                         .borderRadius(UI_RADIUS_PILL)
                         // 逻辑判断直接调用分离好的方法
                         .enabled(!this.isApplied() && !this.isFull() && (this.job.publisherName != this.currentUserName) && this.applyContact.size > 0)
-                        .onClick({ _ => this.onApply(job.id, this.applyContact) })
+                        .onClick({ _: ClickEvent => this.onApply(job.id, this.applyContact) })
                 }
             }
             .alignItems(HorizontalAlign.Start)
             .padding(22)
             .backgroundColor(UI_COLOR_CARD_BG)
             .borderRadius(UI_RADIUS_CARD)
-            .shadow(radius: 14, color: Color(0x14000000))
+            .shadow(radius: Float64(14), color: Color(0x14000000))
             .width(92.percent)
         }
         .width(100.percent)

@@ -4,12 +4,14 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
+import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.service.JobService
+import ohos_app_cangjie_entry.models.Job
 
 @Entry
 @Component
@@ -31,17 +33,17 @@ class MainIndex {
         this.currentIndex = index
         this.globalRefreshCounter++
         let targetX = if (index == 0) { -84 } else { 84 }
-        animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
             this.navBubbleOffsetX = targetX
         })
     }
 
     private func pulsePublishButton(): Unit {
-        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.publishBtnOpacity = 0.72
         })
         Timer.once(Duration.millisecond * 95, { =>
-            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.publishBtnOpacity = 1.0
             })
         })
@@ -59,7 +61,7 @@ class MainIndex {
     }
 
     private func closeGlobalPublish(): Unit {
-        animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
             this.isGlobalPublishing = false
             this.publishSheetTranslateY = 1200
             this.currentIndex = this.publishReturnIndex
@@ -74,7 +76,7 @@ class MainIndex {
     }
 
     private func finishGlobalPublishSuccess(): Unit {
-        animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
             this.isGlobalPublishing = false
             this.publishSheetTranslateY = 1200
             this.currentIndex = 0
@@ -99,7 +101,7 @@ class MainIndex {
             return
         }
 
-        this.backendService.getAllJobs({ list =>
+        this.backendService.getAllJobs({ list: ArrayList<Job> =>
             var count = 0
             var snapshot = ""
             for (job in list) {
@@ -149,7 +151,7 @@ class MainIndex {
             })
         } else {
             // 已登录展示应用主功能
-            Stack(Alignment.Bottom) {
+            Stack(alignContent: Alignment.Bottom) {
                 if (this.currentIndex == 0) {
                     Column() {
                         MarketView(
@@ -183,20 +185,20 @@ class MainIndex {
                 if (!this.isGlobalPublishing) {
                     // 液泡式底部导航栏
                     Column() {
-                        Stack(Alignment.Center) {
+                        Stack(alignContent: Alignment.Center) {
                             Row() {}
                                 .width(292)
                                 .height(52)
                                 .borderRadius(26)
                                 .backgroundColor(Color(0xFCFFFFFF))
-                                .shadow(radius: 6, color: Color(0x08000000))
+                                .shadow(radius: Float64(6), color: Color(0x08000000))
 
                             Row() {}
                                 .width(108)
                                 .height(40)
                                 .borderRadius(20)
                                 .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                                .translateX(this.navBubbleOffsetX)
+                                .translate(x: Float64(this.navBubbleOffsetX))
 
                             Row() {
                                 Row() {
@@ -208,7 +210,7 @@ class MainIndex {
                                 .width(108)
                                 .height(40)
                                 .justifyContent(FlexAlign.Center)
-                                .onClick({ _ =>
+                                .onClick({ _: ClickEvent =>
                                     this.switchTab(0)
                                 })
 
@@ -216,7 +218,7 @@ class MainIndex {
                                     .width(76)
                                     .height(40)
 
-                                Stack(Alignment.TopEnd) {
+                                Stack(alignContent: Alignment.TopEnd) {
                                     Row() {
                                         Text("个人中心")
                                             .fontSize(14)
@@ -242,7 +244,7 @@ class MainIndex {
                                 }
                                 .width(108)
                                 .height(40)
-                                .onClick({ _ =>
+                                .onClick({ _: ClickEvent =>
                                     this.switchTab(1)
                                 })
                             }
@@ -260,9 +262,9 @@ class MainIndex {
                                 .fontWeight(FontWeight.Bold)
                                 .backgroundColor(UI_COLOR_PRIMARY)
                                 .fontColor(Color(0xFFFFFF))
-                                .shadow(radius: 14, color: Color(0x332F6BFF))
+                                .shadow(radius: Float64(14), color: Color(0x332F6BFF))
                                 .opacity(this.publishBtnOpacity)
-                                .onClick({ =>
+                                .onClick({ _: ClickEvent =>
                                     this.pulsePublishButton()
                                     this.openPublishFromFab()
                                 })
@@ -287,12 +289,12 @@ class MainIndex {
                         Column() {
                             PublishView(
                                 onAppearSheet: { =>
-                                    animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
+                                    this.getUIContext().animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
                                         this.publishSheetTranslateY = 0
                                     })
                                 },
-                                onPublish: { title, salary, desc, contactInfo, location, workingTime, quota =>
-                                    this.backendService.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success =>
+                                onPublish: { title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, quota: Int64 =>
+                                    this.backendService.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success: Bool =>
                                         if (success) {
                                             this.finishGlobalPublishSuccess()
                                         }
@@ -305,7 +307,7 @@ class MainIndex {
                         }
                         .width(100.percent)
                         .height(100.percent)
-                        .translateY(this.publishSheetTranslateY)
+                        .translate(y: Float64(this.publishSheetTranslateY))
                     }
                     .width(100.percent)
                     .height(100.percent)

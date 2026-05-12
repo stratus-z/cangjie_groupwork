@@ -1,9 +1,9 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
 import std.convert.*
 
 @Component
@@ -172,7 +172,7 @@ public class PublishView {
                     .fontColor(UI_COLOR_TEXT_SECONDARY)
                     .borderRadius(UI_RADIUS_PILL)
                     .height(36)
-                    .onClick({ => this.onCancel() })
+                    .onClick({ _: ClickEvent => this.onCancel() })
 
                 Blank()
 
@@ -181,7 +181,7 @@ public class PublishView {
                     .fontColor(Color(0xFFFFFF))
                     .borderRadius(UI_RADIUS_PILL)
                     .height(36)
-                    .onClick({ => this.submitPublish() })
+                    .onClick({ _: ClickEvent => this.submitPublish() })
             }
             .width(100.percent)
             .margin(top: 10, bottom: 18)

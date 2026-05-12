@@ -1,26 +1,23 @@
 package ohos_app_cangjie_entry
 
-internal import ohos.base.AppLog
-internal import ohos.ability.AbilityStage
-internal import ohos.ability.LaunchReason
-internal import cj_res_entry.app
+import ohos.hilog.Hilog
+import ohos.app.ability.ui_ability.UIAbility
+import ohos.app.ability.want.Want
+import ohos.app.ability.ability_constant.LaunchParam
+import ohos.app.ability.ability_constant.LaunchReason
+import ohos.window.WindowStage
 
-class MainAbility <: Ability {
-    public init() {
-        super()
-        registerSelf()
-    }
-
+class MainAbility <: UIAbility {
     public override func onCreate(want: Want, launchParam: LaunchParam): Unit {
-        AppLog.info("MainAbility OnCreated.${want.abilityName}")
+        Hilog.info(0x0001, "MainAbility", "MainAbility OnCreated.%s", [want.abilityName])
         match (launchParam.launchReason) {
-            case LaunchReason.START_ABILITY => AppLog.info("START_ABILITY")
+            case LaunchReason.StartAbility => Hilog.info(0x0001, "MainAbility", "START_ABILITY", [])
             case _ => ()
         }
     }
 
     public override func onWindowStageCreate(windowStage: WindowStage): Unit {
-        AppLog.info("MainAbility onWindowStageCreate.")
+        Hilog.info(0x0001, "MainAbility", "MainAbility onWindowStageCreate.", [])
         windowStage.loadContent("MainIndex")
     }
 }

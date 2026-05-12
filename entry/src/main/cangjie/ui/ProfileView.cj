@@ -4,17 +4,18 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.service.JobService
+import std.collection.ArrayList
+import ohos_app_cangjie_entry.models.Job
 
 @Component
 public class ProfileView {
     var service: JobService
-    @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
     var onLogout: () -> Unit
     var onGlobalRefresh: () -> Unit
@@ -48,7 +49,7 @@ public class ProfileView {
         this.currentUserName = user.name
         this.currentUserIncome = user.totalIncome
 
-        this.service.getAllJobs({ list =>
+        this.service.getAllJobs({ list: ArrayList<Job> =>
             var count = 0
             for (job in list) {
                 if (job.publisherName == this.currentUserName) {
@@ -60,11 +61,11 @@ public class ProfileView {
     }
 
     private func openAppliedDemands() {
-        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.incomeCardOpacity = 0.74
         })
         Timer.once(Duration.millisecond * 95, { =>
-            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.incomeCardOpacity = 1.0
             })
             this.showAppliedDemands = true
@@ -72,11 +73,11 @@ public class ProfileView {
     }
 
     private func openMyDemands() {
-        animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.publishCardOpacity = 0.74
         })
         Timer.once(Duration.millisecond * 95, { =>
-            animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.publishCardOpacity = 1.0
             })
             this.showMyDemands = true
@@ -102,14 +103,14 @@ public class ProfileView {
             Scroll() {
                 Column() {
                     Stack() {
-                        Circle(width: 86, height: 86)
+                        Circle(width: Float64(86), height: Float64(86))
                             .fill(UI_COLOR_PRIMARY)
                         Text("ME")
                             .fontSize(24)
                             .fontWeight(FontWeight.Bold)
                             .fontColor(Color(0xFFFFFFFF))
                     }
-                    .shadow(radius: 14, color: Color(0x222F6BFF))
+                    .shadow(radius: Float64(14), color: Color(0x222F6BFF))
                     .margin(top: 0, bottom: 10)
 
                     Text(this.currentUserName)
@@ -129,7 +130,7 @@ public class ProfileView {
                         .margin(top: 10)
                         .width(85.percent)
                         .height(42)
-                        .onClick({ _ =>
+                        .onClick({ _: ClickEvent =>
                             this.service.logout()
                             this.onLogout()
                         })
@@ -166,9 +167,9 @@ public class ProfileView {
                     .width(85.percent)
                     .backgroundColor(UI_COLOR_CARD_BG)
                     .borderRadius(UI_RADIUS_CARD)
-                    .shadow(radius: 12, color: Color(0x14000000))
+                    .shadow(radius: Float64(12), color: Color(0x14000000))
                     .opacity(this.incomeCardOpacity)
-                    .onClick({ _ => this.openAppliedDemands() })
+                    .onClick({ _: ClickEvent => this.openAppliedDemands() })
 
                     Column() {
                         Row() {
@@ -193,9 +194,9 @@ public class ProfileView {
                     .width(85.percent)
                     .backgroundColor(UI_COLOR_CARD_BG)
                     .borderRadius(UI_RADIUS_CARD)
-                    .shadow(radius: 12, color: Color(0x14000000))
+                    .shadow(radius: Float64(12), color: Color(0x14000000))
                     .opacity(this.publishCardOpacity)
-                    .onClick({ _ => this.openMyDemands() })
+                    .onClick({ _: ClickEvent => this.openMyDemands() })
 
                     Blank()
                 }

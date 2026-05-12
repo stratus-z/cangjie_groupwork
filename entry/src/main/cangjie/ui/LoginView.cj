@@ -4,9 +4,9 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
@@ -26,14 +26,14 @@ public class LoginView {
             Blank().height(6.percent)
 
             Stack() {
-                Circle(width: 72, height: 72)
+                Circle(width: Float64(72), height: Float64(72))
                     .fill(UI_COLOR_PRIMARY)
                 Text("CJ")
                     .fontSize(24)
                     .fontWeight(FontWeight.Bold)
                     .fontColor(Color(0xFFFFFFFF))
             }
-            .shadow(radius: 16, color: Color(0x22306BFF))
+            .shadow(radius: Float64(16), color: Color(0x22306BFF))
             .margin(bottom: 16)
 
             Text(if (isRegisterMode) { "创建你的账号" } else { "欢迎回来" })
@@ -71,7 +71,7 @@ public class LoginView {
                     .fontColor(Color(0xFFFFFFFF))
                     .borderRadius(UI_RADIUS_PILL)
                     .fontWeight(FontWeight.Medium)
-                    .onClick({ event: ClickEvent =>
+                    .onClick({ _: ClickEvent =>
                         if (username.size == 0 || password.size == 0) {
                             this.message = "用户名和密码不能为空"
                             this.isError = true
@@ -79,7 +79,7 @@ public class LoginView {
                         }
                         this.message = ""
                         if (isRegisterMode) {
-                            service.registerUser(username, password, { success =>
+                            service.registerUser(username, password, { success: Bool =>
                                 if (success) {
                                     this.isRegisterMode = false
                                     this.isError = false
@@ -90,7 +90,7 @@ public class LoginView {
                                 }
                             })
                         } else {
-                            service.login(username, password, { success =>
+                            service.login(username, password, { success: Bool =>
                                 if (success) {
                                     this.isError = false
                                     this.message = ""
@@ -113,7 +113,7 @@ public class LoginView {
                         .fontSize(13)
                         .fontWeight(FontWeight.Medium)
                         .margin(left: 4)
-                        .onClick({ event: ClickEvent =>
+                        .onClick({ _: ClickEvent =>
                             this.isRegisterMode = !this.isRegisterMode
                             this.message = ""
                         })
@@ -126,7 +126,7 @@ public class LoginView {
             .padding(top: 20, bottom: 20, left: 18, right: 18)
             .backgroundColor(UI_COLOR_CARD_BG)
             .borderRadius(UI_RADIUS_CARD)
-            .shadow(radius: 16, color: Color(0x12000000))
+            .shadow(radius: Float64(16), color: Color(0x12000000))
 
             Blank()
         }

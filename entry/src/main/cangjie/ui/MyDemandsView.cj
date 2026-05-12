@@ -4,10 +4,10 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
-import std.collection.*
+import ohos.arkui.component.*
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
+import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.models.Job
@@ -17,7 +17,6 @@ import ohos_app_cangjie_entry.service.JobService
 @Component
 public class MyDemandsView {
     var service: JobService
-    @Watch[onGlobalRefreshChanged]
     @Prop var globalRefreshCounter: Int64
     var onGlobalRefresh: () -> Unit
     var onBack: () -> Unit
@@ -53,7 +52,7 @@ public class MyDemandsView {
             }
             for (job in list) {
                 if (job.publisherName == userName) {
-                    filteredJobs.append(job)
+                    filteredJobs.add(job)
                 }
             }
             this.myJobs = filteredJobs
@@ -91,7 +90,7 @@ public class MyDemandsView {
 
                 StatusMessageView(message: this.message, isError: this.isError)
 
-                Refresh(RefreshParams(refreshing: this.isRefreshing)) {
+                Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
                     Column() {
                         if (this.myJobs.size == 0) {
                             EmptyStateView(text: "暂无发布的需求")
@@ -103,8 +102,8 @@ public class MyDemandsView {
                                             job: job,
                                             currentUserName: this.service.getCurrentUserName(),
                                             refreshCounter: this.uiRefreshTrigger,
-                                            onApply: { id, contact => },
-                                            onDelete: { id => this.handleDelete(id) },
+                                            onApply: { id: Int64, contact: String => },
+                                            onDelete: { id: Int64 => this.handleDelete(id) },
                                             onCardClick: { => this.selectedJob = Some(job) }
                                         )
                                     }
@@ -141,7 +140,7 @@ public class MyDemandsView {
         let newJobs = ArrayList<Job>()
         for (i in 0..this.myJobs.size) {
             if (this.myJobs[i].id != jobId) {
-                newJobs.append(this.myJobs[i])
+                newJobs.add(this.myJobs[i])
             }
         }
         this.myJobs = newJobs
@@ -231,7 +230,7 @@ class JobManageView {
         Column() {
             Row() {
                 Button("←")
-                    .onClick({ _ => this.onBack() })
+                    .onClick({ _: ClickEvent => this.onBack() })
                     .margin(right: 20)
                     .backgroundColor(UI_COLOR_PRIMARY_SOFT)
                     .fontColor(UI_COLOR_TEXT_SECONDARY)
@@ -249,7 +248,7 @@ class JobManageView {
             StatusMessageView(message: this.message, isError: this.isError)
             Text(this.uiRefresh.toString())
                 .fontSize(1)
-                .fontColor(Color.TRANSPARENT)
+                .fontColor(Color.Transparent)
                 .height(1)
 
             Text("招募进度: " + job.recruited.toString() + " / " + job.totalQuota.toString())
@@ -289,7 +288,7 @@ class JobManageView {
                                         .borderRadius(UI_RADIUS_PILL)
                                         .margin(right: 6)
                                         .height(32)
-                                        .onClick({ _ => this.handleReject(app) })
+                                        .onClick({ _: ClickEvent => this.handleReject(app) })
 
                                     Button("同意")
                                         .backgroundColor(UI_COLOR_ACCENT)
@@ -297,14 +296,14 @@ class JobManageView {
                                         .borderRadius(UI_RADIUS_PILL)
                                         .height(32)
                                         .enabled(this.job.recruited < this.job.totalQuota)
-                                        .onClick({ _ => this.handleApprove(app) })
+                                        .onClick({ _: ClickEvent => this.handleApprove(app) })
                                 }.width(50.percent).justifyContent(FlexAlign.End)
                             }
                             .width(100.percent)
                             .padding(top: 14, bottom: 14, left: 14, right: 14)
                             .backgroundColor(UI_COLOR_CARD_BG)
                             .borderRadius(UI_RADIUS_INPUT)
-                            .shadow(radius: 8, color: Color(0x0E000000))
+                            .shadow(radius: Float64(8), color: Color(0x0E000000))
                         }
                     }
                 })

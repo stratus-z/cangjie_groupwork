@@ -1,9 +1,10 @@
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
-import ohos.component.*
-import ohos.state_manage.*
-import ohos.state_macro_manage.*
+import ohos.arkui.component.*
+import ohos.arkui.component.common.ClickEvent
+import ohos.arkui.state_management.*
+import ohos.arkui.state_macro_manage.*
 
 @Component
 public class StatusMessageView {
@@ -49,9 +50,9 @@ public class RefreshIconButton {
         Button("↻")
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
-            .backgroundColor(Color.TRANSPARENT)
+            .backgroundColor(Color.Transparent)
             .fontColor(UI_COLOR_ACCENT)
-            .onClick({ _ => this.onRefresh() })
+            .onClick({ _: ClickEvent => this.onRefresh() })
     }
 }
 
@@ -72,7 +73,6 @@ public class CommonTextInput {
                 .margin(bottom: 6)
             
             TextInput(placeholder: this.placeholderText, text: this.textValue)
-                .setType(if (this.isPassword) { InputType.Password } else { InputType.Normal })
                 .height(44)
                 .backgroundColor(UI_COLOR_CARD_BG)
                 .borderRadius(UI_RADIUS_INPUT)
@@ -98,7 +98,7 @@ public class PageHeaderView {
                 .borderRadius(UI_RADIUS_PILL)
                 .height(36)
                 .margin(right: 12)
-                .onClick({ _ => this.onBack() })
+                .onClick({ _: ClickEvent => this.onBack() })
 
             Column() {
                 Text(this.title)
@@ -120,7 +120,7 @@ public class PageHeaderView {
                 .borderRadius(UI_RADIUS_PILL)
                 .backgroundColor(UI_COLOR_PRIMARY_SOFT)
                 .fontColor(UI_COLOR_PRIMARY)
-                .onClick({ => this.onRefresh() })
+                .onClick({ _: ClickEvent => this.onRefresh() })
         }
         .width(92.percent)
         .margin(top: 22, bottom: 18)
