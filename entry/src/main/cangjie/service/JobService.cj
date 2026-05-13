@@ -5,6 +5,7 @@ package ohos_app_cangjie_entry.service
 
 import ohos.net.http.*
 import ohos.business_exception.BusinessException
+import ohos.base.launch
 import std.collection.*
 import std.convert.*
 import stdx.encoding.json.*
@@ -64,6 +65,10 @@ public class JobService {
         this.requestState.isLoading = this.pendingRequestCount > 0
     }
 
+    private func dispatchToMainThread(callback: () -> Unit): Unit {
+        launch(callback)
+    }
+
     // ==========================================
     // 基础异步网络请求封装
     // ==========================================
@@ -82,7 +87,7 @@ public class JobService {
                         case HttpData.StringData(str) => str
                         case _ => ""
                     }
-                    callback(resultStr)
+                    this.dispatchToMainThread({ => callback(resultStr) })
                 } else {
                     this.markRequestEnd()
                     if (retryLeft > 0) {
@@ -94,7 +99,7 @@ public class JobService {
                     this.lastErrorMessage = "网络请求失败，请稍后重试"
                     this.requestState.lastError = this.lastErrorMessage
                     this.requestState.failedRequests += 1
-                    callback("error")
+                    this.dispatchToMainThread({ => callback("error") })
                 }
             } else {
                 this.markRequestEnd()
@@ -107,7 +112,7 @@ public class JobService {
                 this.lastErrorMessage = "网络请求失败，请稍后重试"
                 this.requestState.lastError = this.lastErrorMessage
                 this.requestState.failedRequests += 1
-                callback("error")
+                this.dispatchToMainThread({ => callback("error") })
             }
             httpRequest.destroy()
         })

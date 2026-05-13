@@ -106,6 +106,7 @@ func handleConnection(client: TcpSocket) {
 main() {
     // Some initial data
     users["admin"] = User("admin", password: "123")
+    tokens["admin"] = "admin-token"
     jobs.add(Job(nextJobId, "校园巡逻", 50, "负责校园晚间安全", "admin", "13800138000", "主校区", "18:00 - 22:00", 2))
     nextJobId += 1
     jobs.add(Job(nextJobId, "图书馆理员", 80, "整理图书", "admin", "13800138001", "图书馆", "08:00 - 12:00", 5))
