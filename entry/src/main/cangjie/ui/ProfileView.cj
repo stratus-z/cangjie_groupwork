@@ -61,6 +61,7 @@ public class ProfileView {
     }
 
     private func openAppliedDemands() {
+        this.showAppliedDemands = true
         this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.incomeCardOpacity = 0.74
         })
@@ -68,11 +69,11 @@ public class ProfileView {
             this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.incomeCardOpacity = 1.0
             })
-            this.showAppliedDemands = true
         })
     }
 
     private func openMyDemands() {
+        this.showMyDemands = true
         this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.publishCardOpacity = 0.74
         })
@@ -80,7 +81,6 @@ public class ProfileView {
             this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.publishCardOpacity = 1.0
             })
-            this.showMyDemands = true
         })
     }
 

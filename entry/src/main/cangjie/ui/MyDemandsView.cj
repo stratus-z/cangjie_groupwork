@@ -27,9 +27,30 @@ public class MyDemandsView {
     @State var isRefreshing: Bool = false
     @State var message: String = ""
     @State var isError: Bool = false
+    private var livePollSeq: Int64 = 0
 
     protected override func aboutToAppear() {
         this.fetchData()
+        this.startLivePolling()
+    }
+
+    protected override func aboutToDisappear() {
+        this.livePollSeq++
+    }
+
+    private func startLivePolling() {
+        this.livePollSeq++
+        this.pollLive(this.livePollSeq)
+    }
+
+    private func pollLive(seq: Int64): Unit {
+        if (seq != this.livePollSeq) {
+            return
+        }
+        this.fetchData()
+        Timer.once(Duration.millisecond * 1800, { =>
+            this.pollLive(seq)
+        })
     }
 
     func onGlobalRefreshChanged(): Unit {
@@ -170,6 +191,30 @@ class JobManageView {
     @State var uiRefresh: Int64 = 0
     @State var message: String = ""
     @State var isError: Bool = false
+    private var livePollSeq: Int64 = 0
+
+    protected override func aboutToAppear() {
+        this.startLivePolling()
+    }
+
+    protected override func aboutToDisappear() {
+        this.livePollSeq++
+    }
+
+    private func startLivePolling(): Unit {
+        this.livePollSeq++
+        this.pollLive(this.livePollSeq)
+    }
+
+    private func pollLive(seq: Int64): Unit {
+        if (seq != this.livePollSeq) {
+            return
+        }
+        this.refreshCurrentJob()
+        Timer.once(Duration.millisecond * 1200, { =>
+            this.pollLive(seq)
+        })
+    }
 
     private func refreshCurrentJob() {
         this.service.getAllJobs({ list =>

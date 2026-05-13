@@ -34,9 +34,9 @@ public class Job {
     public let contactInfo: String
     public let location: String
     public let workingTime: String
-    public var applications: ArrayList<Application> = ArrayList<Application>()
+    public var applications: ArrayList<Application>
     public var totalQuota: Int64
-    public var recruited: Int64 = 0
+    public var recruited: Int64
 
     public init(id: Int64, title: String, salary: Int64, desc: String, publisherName: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64) {
         this.id = id
@@ -47,6 +47,8 @@ public class Job {
         this.contactInfo = contactInfo
         this.location = location
         this.workingTime = workingTime
+        this.applications = ArrayList<Application>()
         this.totalQuota = totalQuota
+        this.recruited = 0
     }
 }

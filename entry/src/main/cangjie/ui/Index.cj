@@ -28,6 +28,23 @@ class MainIndex {
     @State var pendingApplicationCount: Int64 = 0
     @State var applicationPollSeq: Int64 = 0
     @State var jobsSnapshot: String = ""
+    @State var myApplicationSnapshot: String = ""
+    @State var realtimeNotice: String = ""
+    @State var noticeSeq: Int64 = 0
+
+    private func pushRealtimeNotice(message: String): Unit {
+        if (message.size == 0) {
+            return
+        }
+        this.noticeSeq++
+        let localSeq = this.noticeSeq
+        this.realtimeNotice = message
+        Timer.once(Duration.millisecond * 2200, { =>
+            if (localSeq == this.noticeSeq) {
+                this.realtimeNotice = ""
+            }
+        })
+    }
 
     private func switchTab(index: Int64): Unit {
         this.currentIndex = index
@@ -91,6 +108,8 @@ class MainIndex {
         if (!this.isLogged) {
             this.pendingApplicationCount = 0
             this.jobsSnapshot = ""
+            this.myApplicationSnapshot = ""
+            this.realtimeNotice = ""
             return
         }
 
@@ -98,12 +117,15 @@ class MainIndex {
         if (userName.size == 0) {
             this.pendingApplicationCount = 0
             this.jobsSnapshot = ""
+            this.myApplicationSnapshot = ""
+            this.realtimeNotice = ""
             return
         }
 
         this.backendService.getAllJobs({ list: ArrayList<Job> =>
             var count = 0
             var snapshot = ""
+            var mySnapshot = ""
             for (job in list) {
                 snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
                 if (job.publisherName == userName) {
@@ -115,13 +137,25 @@ class MainIndex {
                 }
                 for (app in job.applications) {
                     snapshot += app.name + "-" + app.status + ";"
+                    if (app.name == userName) {
+                        mySnapshot += job.id.toString() + ":" + app.status + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + "|"
+                    }
                 }
                 snapshot += "|"
             }
-            if (this.jobsSnapshot.size > 0 && snapshot != this.jobsSnapshot) {
+
+            if (snapshot != this.jobsSnapshot) {
                 this.globalRefreshCounter++
             }
+            if (count > this.pendingApplicationCount) {
+                this.pushRealtimeNotice("有新的报名待你审核")
+            }
+            if (this.myApplicationSnapshot.size > 0 && mySnapshot != this.myApplicationSnapshot) {
+                this.pushRealtimeNotice("你的报名状态有更新")
+            }
+
             this.jobsSnapshot = snapshot
+            this.myApplicationSnapshot = mySnapshot
             this.pendingApplicationCount = count
         })
     }
@@ -136,7 +170,7 @@ class MainIndex {
             return
         }
         this.refreshRemoteState()
-        Timer.once(Duration.millisecond * 3500, { =>
+        Timer.once(Duration.millisecond * 1500, { =>
             this.pollApplications(seq)
         })
     }
@@ -173,6 +207,9 @@ class MainIndex {
                                 this.navBubbleOffsetX = -84
                                 this.isGlobalPublishing = false
                                 this.pendingApplicationCount = 0
+                                this.jobsSnapshot = ""
+                                this.myApplicationSnapshot = ""
+                                this.realtimeNotice = ""
                                 this.applicationPollSeq++
                             },
                             onGlobalRefresh: { => this.notifyGlobalRefresh() }
@@ -311,6 +348,15 @@ class MainIndex {
                     }
                     .width(100.percent)
                     .height(100.percent)
+                }
+
+                if (this.realtimeNotice.size > 0) {
+                    Column() {
+                        StatusMessageView(message: this.realtimeNotice, isError: false)
+                    }
+                    .width(100.percent)
+                    .alignItems(HorizontalAlign.Center)
+                    .margin(bottom: 92)
                 }
             }
         }

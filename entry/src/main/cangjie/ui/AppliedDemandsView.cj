@@ -25,9 +25,30 @@ public class AppliedDemandsView {
     @State var selectedJob: Option<Job> = Option<Job>.None
     @State var uiRefreshTrigger: Int64 = 0
     @State var isRefreshing: Bool = false
+    private var livePollSeq: Int64 = 0
 
     protected override func aboutToAppear() {
         this.fetchData()
+        this.startLivePolling()
+    }
+
+    protected override func aboutToDisappear() {
+        this.livePollSeq++
+    }
+
+    private func startLivePolling() {
+        this.livePollSeq++
+        this.pollLive(this.livePollSeq)
+    }
+
+    private func pollLive(seq: Int64): Unit {
+        if (seq != this.livePollSeq) {
+            return
+        }
+        this.fetchData()
+        Timer.once(Duration.millisecond * 1800, { =>
+            this.pollLive(seq)
+        })
     }
 
     func onGlobalRefreshChanged(): Unit {

@@ -27,9 +27,30 @@ public class MarketView {
     @State var isRefreshing: Bool = false
     @State var message: String = ""
     @State var isError: Bool = false
+    private var livePollSeq: Int64 = 0
 
     protected override func aboutToAppear() {
         this.fetchData()
+        this.startLivePolling()
+    }
+
+    protected override func aboutToDisappear() {
+        this.livePollSeq++
+    }
+
+    private func startLivePolling() {
+        this.livePollSeq++
+        this.pollLive(this.livePollSeq)
+    }
+
+    private func pollLive(seq: Int64): Unit {
+        if (seq != this.livePollSeq) {
+            return
+        }
+        this.fetchData()
+        Timer.once(Duration.millisecond * 1800, { =>
+            this.pollLive(seq)
+        })
     }
 
     func onGlobalRefreshChanged(): Unit {
@@ -229,6 +250,7 @@ class JobCard {
     }
 
     private func triggerCardClick() {
+        this.onCardClick()
         this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
             this.cardOpacity = 0.75
         })
@@ -236,7 +258,6 @@ class JobCard {
             this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
                 this.cardOpacity = 1.0
             })
-            this.onCardClick()
         })
     }
 
