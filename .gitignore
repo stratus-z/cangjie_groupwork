@@ -16,3 +16,10 @@
 **/module_**_entry.cj
 **/IDL_Dependencies_List~
 **/build-script-cache
+/job_backend/target
+/job_backend/.build-logs
+/job_backend/.cache
+.agents
+AGENTS.md
+skills-lock.json
+.nvim.lua

@@ -18,37 +18,46 @@ func getToken(headers: HashMap<String, String>): (String, String) {
     return ("", "header 'Authorization' not founded")
 }
 
+class FieldMissing <: Exception {
+    let field: String
+    init(field: String) {
+        this.field = field
+    }
+}
+
+func requireStr(json: JsonObject, field: String): String {
+    match (json.get(field)) {
+        case Some(v) => v.asString().getValue()
+        case None => throw FieldMissing(field)
+    }
+}
+
+func requireInt(json: JsonObject, field: String): Int64 {
+    match (json.get(field)) {
+        case Some(v) => v.asInt().getValue()
+        case None => throw FieldMissing(field)
+    }
+}
+
 public func register(body: String): (String, String) {
     var status: String = ""
     let respBody = JsonObject()
     let json = JsonValue.fromStr(body).asObject()
-    var name: String = ""
-    var password: String = ""
-    match (json.get("name")) {
-        case Some(v) =>
-            name = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'name' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("password")) {
-        case Some(v) =>
-            password = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'password' not founded"))
-            return (status, respBody.toString())
-    }
-    if (users.contains(name)) {
-        status = "409 Conflict"
-        respBody.put("message", JsonString("user ${name} already exist"))
-        return (status, respBody.toString())
-    }
-    else {
-        users[name] = User(name, password: password)
-        tokens[name] = toHexString(Random().nextBytes(32))
-        status = "200 OK"
+    try {
+        let name = requireStr(json, "name")
+        let password = requireStr(json ,"password")
+        if (users.contains(name)) {
+            status = "409 Conflict"
+            respBody.put("message", JsonString("user ${name} already exist"))
+        }
+        else {
+            users[name] = User(name, password: password)
+            tokens[name] = toHexString(Random().nextBytes(32))
+            status = "200 OK"
+        }
+    } catch (e: FieldMissing) {
+        status = "400 Bad Request"
+        respBody.put("message", JsonString("field '${e.field}' not founded"))
     }
     return (status, respBody.toString())
 }
@@ -57,36 +66,25 @@ public func login(body: String): (String, String) {
     var status: String = ""
     let respBody = JsonObject()
     let json = JsonValue.fromStr(body).asObject()
-    var name: String = ""
-    var password: String = ""
-    match (json.get("name")) {
-        case Some(v) =>
-            name = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'name' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("password")) {
-        case Some(v) =>
-            password = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'password' not founded"))
-            return (status, respBody.toString())
-    }
-    if (!users.contains(name)) {
-        status = "401 Unauthorized"
-        respBody.put("message", JsonString("no such user"))
-    }
-    else if(users[name].password != password){
-        status = "401 Unauthorized"
-        respBody.put("message", JsonString("wrong password"))
-    }
-    else{
-        status = "200 OK"
-        respBody.put("token", JsonString(tokens[name]))
-        respBody.put("totalIncome", JsonInt(users[name].totalIncome))
+    try {
+        let name = requireStr(json, "name")
+        let password = requireStr(json ,"password")
+        if (!users.contains(name)) {
+            status = "401 Unauthorized"
+            respBody.put("message", JsonString("no such user"))
+        }
+        else if(users[name].password != password){
+            status = "401 Unauthorized"
+            respBody.put("message", JsonString("wrong password"))
+        }
+        else{
+            status = "200 OK"
+            respBody.put("token", JsonString(tokens[name]))
+            respBody.put("totalIncome", JsonInt(users[name].totalIncome))
+        }
+    } catch (e: FieldMissing) {
+        status = "400 Bad Request"
+        respBody.put("message", JsonString("field '${e.field}' not founded"))
     }
     return (status, respBody.toString())
 }
@@ -132,62 +130,43 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
         return (status, respBody.toString())
     }
     let json = JsonValue.fromStr(body).asObject()
-    var jobId: Int64 = 0
-    var name: String = ""
-    var contact: String = ""
-    match (json.get("jobId")) {
-        case Some(v) =>
-            jobId = v.asInt().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'jobId' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("name")) {
-        case Some(v) =>
-            name = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'name' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("contact")) {
-        case Some(v) =>
-            contact = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'contact' not founded"))
-            return (status, respBody.toString())
-    }
-    if (token != tokens[name]) {
-        status = "401 Unauthorized"
-        respBody.put("message", JsonString("you can't do this"))
-        return (status, respBody.toString())
-    }
-    match (findJob(jobId)) {
-        case Some(job) =>
-            var alreadyApplied = false
-            for (app in job.applications) {
-                if (app.name == name) {
-                    alreadyApplied = true
-                    break
-                }
-            }
-            if (alreadyApplied) {
-                status = "409 Conflict"
-                respBody.put("message", JsonString("already applied"))
-            }
-            else if (job.recruited >= job.totalQuota) {
-                status = "401 Unauthorized"
-                respBody.put("message", JsonString("no quota left"))
-            }
-            else {
-                status = "200 OK"
-                job.applications.add(Application(name, contact))
-            }
-        case None =>
+    try {
+        let jobId = requireInt(json, "jobId")
+        let name = requireStr(json, "name")
+        let contact = requireStr(json ,"contact")
+        if (token != tokens[name]) {
             status = "401 Unauthorized"
-            respBody.put("message", JsonString("no such job"))
+            respBody.put("message", JsonString("you can't do this"))
+            return (status, respBody.toString())
+        }
+        match (findJob(jobId)) {
+            case Some(job) =>
+                var alreadyApplied = false
+                for (app in job.applications) {
+                    if (app.name == name) {
+                        alreadyApplied = true
+                        break
+                    }
+                }
+                if (alreadyApplied) {
+                    status = "409 Conflict"
+                    respBody.put("message", JsonString("already applied"))
+                }
+                else if (job.recruited >= job.totalQuota) {
+                    status = "401 Unauthorized"
+                    respBody.put("message", JsonString("no quota left"))
+                }
+                else {
+                    status = "200 OK"
+                    job.applications.add(Application(name, contact))
+                }
+            case None =>
+                status = "401 Unauthorized"
+                respBody.put("message", JsonString("no such job"))
+        }
+    } catch (e: FieldMissing) {
+        status = "400 Bad Request"
+        respBody.put("message", JsonString("field '${e.field}' not founded"))
     }
     return (status, respBody.toString())
 }
@@ -202,86 +181,62 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
         return (status, respBody.toString())
     }
     let json = JsonValue.fromStr(body).asObject()
-    var jobId: Int64 = 0
-    var applicantName: String = ""
-    var decision: String = ""
-    match (json.get("jobId")) {
-        case Some(v) =>
-            jobId = v.asInt().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'jobId' not founded"))
+    try {
+        let jobId = requireInt(json, "jobId")
+        let applicantName = requireStr(json, "applicantName")
+        let decision = requireStr(json ,"decision")
+        if (!users.contains(applicantName)) {
+            status = "401 Unauthorized"
+            respBody.put("message", JsonString("no such user"))
             return (status, respBody.toString())
-    }
-    match (json.get("applicantName")) {
-        case Some(v) =>
-            applicantName = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'applicantName' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("decision")) {
-        case Some(v) =>
-            decision = v.asString().getValue()
-            if (decision != "approve" && decision != "reject") {
-                status = "400 Bad Request"
-                respBody.put("message", JsonString("'decision' should be 'approve' or 'reject'"))
-                return (status, respBody.toString())
-            }
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'decision' not founded"))
-            return (status, respBody.toString())
-    }
-    if (!users.contains(applicantName)) {
-        status = "401 Unauthorized"
-        respBody.put("message", JsonString("no such user"))
-        return (status, respBody.toString())
-    }
-    match (findJob(jobId)) {
-        case Some(job) =>
-            if (token != tokens[job.publisherName]) {
-                status = "401 Unauthorized"
-                respBody.put("message", JsonString("you can't do this"))
-                return (status, respBody.toString())
-            }
-            for (index in 0 .. job.applications.size) {
-                let app = job.applications[index]
-                if (app.name == applicantName) {
-                    if (decision == "approve") {
-                        if (app.status == "approved") {
-                            status = "409 Conflict"
-                            respBody.put("message", JsonString("already approved"))
-                        }
-                        else if (job.recruited >= job.totalQuota) {
-                            status = "401 Unauthorized"
-                            respBody.put("message", JsonString("no quota left"))
+        }
+        match (findJob(jobId)) {
+            case Some(job) =>
+                if (token != tokens[job.publisherName]) {
+                    status = "401 Unauthorized"
+                    respBody.put("message", JsonString("you can't do this"))
+                    return (status, respBody.toString())
+                }
+                for (index in 0 .. job.applications.size) {
+                    let app = job.applications[index]
+                    if (app.name == applicantName) {
+                        if (decision == "approve") {
+                            if (app.status == "approved") {
+                                status = "409 Conflict"
+                                respBody.put("message", JsonString("already approved"))
+                            }
+                            else if (job.recruited >= job.totalQuota) {
+                                status = "401 Unauthorized"
+                                respBody.put("message", JsonString("no quota left"))
+                            }
+                            else {
+                                status = "200 OK"
+                                app.status = "approved"
+                                job.recruited += 1
+                                users[applicantName].totalIncome += job.salary
+                            }
                         }
                         else {
                             status = "200 OK"
-                            app.status = "approved"
-                            job.recruited += 1
-                            users[applicantName].totalIncome += job.salary
+                            if (app.status == "approved") {
+                                job.recruited -= 1
+                            }
+                            job.applications.remove(index .. index + 1)
                         }
+                        break
                     }
-                    else {
-                        status = "200 OK"
-                        if (app.status == "approved") {
-                            job.recruited -= 1
-                        }
-                        job.applications.remove(index .. index + 1)
-                    }
-                    break
                 }
-            }
-            if (status == "") {
+                if (status == "") {
+                    status = "401 Unauthorized"
+                    respBody.put("message", JsonString("no such applicant"))
+                }
+            case None =>
                 status = "401 Unauthorized"
-                respBody.put("message", JsonString("no such applicant"))
-            }
-        case None =>
-            status = "401 Unauthorized"
-            respBody.put("message", JsonString("no such job"))
+                respBody.put("message", JsonString("no such job"))
+        }
+    } catch (e: FieldMissing) {
+        status = "400 Bad Request"
+        respBody.put("message", JsonString("field '${e.field}' not founded"))
     }
     return (status, respBody.toString())
 }
@@ -296,27 +251,24 @@ public func removeJob(headers: HashMap<String, String>, body: String): (String, 
         return (status, respBody.toString())
     }
     let json = JsonValue.fromStr(body).asObject()
-    var jobId: Int64 = 0
-    match (json.get("jobId")) {
-        case Some(v) =>
-            jobId = v.asInt().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'jobId' not founded"))
-            return (status, respBody.toString())
-    }
-    match (findJob(jobId)) {
-        case Some(job) =>
-            if (token != tokens[job.publisherName]) {
+    try {
+        let jobId = requireInt(json, "jobId")
+        match (findJob(jobId)) {
+            case Some(job) =>
+                if (token != tokens[job.publisherName]) {
+                    status = "401 Unauthorized"
+                    respBody.put("message", JsonString("you can't do this"))
+                    return (status, respBody.toString())
+                }
+                status = "200 OK"
+                removeJob(jobId)
+            case None =>
                 status = "401 Unauthorized"
-                respBody.put("message", JsonString("you can't do this"))
-                return (status, respBody.toString())
-            }
-            status = "200 OK"
-            removeJob(jobId)
-        case None =>
-            status = "401 Unauthorized"
-            respBody.put("message", JsonString("no such job"))
+                respBody.put("message", JsonString("no such job"))
+        }
+    } catch (e: FieldMissing) {
+        status = "400 Bad Request"
+        respBody.put("message", JsonString("field '${e.field}' not founded"))
     }
     return (status, respBody.toString())
 }
@@ -331,90 +283,31 @@ public func publishJob(headers: HashMap<String, String>, body: String): (String,
         return (status, respBody.toString())
     }
     let json = JsonValue.fromStr(body).asObject()
-    var title: String = ""
-    var salary: Int64 = 0
-    var desc: String = ""
-    var name: String = ""
-    var contactInfo: String = ""
-    var location: String = ""
-    var workingTime: String = ""
-    var totalQuota: Int64 = 0
-    match (json.get("title")) {
-        case Some(v) =>
-            title = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'title' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("salary")) {
-        case Some(v) =>
-            salary = v.asInt().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'salary' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("desc")) {
-        case Some(v) =>
-            desc = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'desc' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("name")) {
-        case Some(v) =>
-            name = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'name' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("contactInfo")) {
-        case Some(v) =>
-            contactInfo = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'contactInfo' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("location")) {
-        case Some(v) =>
-            location = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'location' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("workingTime")) {
-        case Some(v) =>
-            workingTime = v.asString().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'workingTime' not founded"))
-            return (status, respBody.toString())
-    }
-    match (json.get("totalQuota")) {
-        case Some(v) =>
-            totalQuota = v.asInt().getValue()
-        case None =>
-            status = "400 Bad Request"
-            respBody.put("message", JsonString("field 'totalQuota' not founded"))
-            return (status, respBody.toString())
-    }
-    if (!users.contains(name)) {
-        status = "401 Unauthorized"
-        respBody.put("message", JsonString("no such user"))
-    }
-    else if (token != tokens[name]) {
-        status = "401 Unauthorized"
-        respBody.put("message", JsonString("you can't do this"))
-    }
-    else{
-        status = "200 OK"
-        jobs.add(Job(nextJobId, title, salary, desc, name, contactInfo, location, workingTime, totalQuota))
-        nextJobId += 1
+    try {
+        let title = requireStr(json, "title")
+        let salary = requireInt(json, "salary")
+        let desc = requireStr(json, "desc")
+        let name = requireStr(json, "name")
+        let contactInfo = requireStr(json, "contactInfo")
+        let location = requireStr(json, "location")
+        let workingTime = requireStr(json, "workingTime")
+        let totalQuota = requireInt(json, "totalQuota")
+        if (!users.contains(name)) {
+            status = "401 Unauthorized"
+            respBody.put("message", JsonString("no such user"))
+        }
+        else if (token != tokens[name]) {
+            status = "401 Unauthorized"
+            respBody.put("message", JsonString("you can't do this"))
+        }
+        else{
+            status = "200 OK"
+            jobs.add(Job(nextJobId, title, salary, desc, name, contactInfo, location, workingTime, totalQuota))
+            nextJobId += 1
+        }
+    } catch (e: FieldMissing) {
+        status = "400 Bad Request"
+        respBody.put("message", JsonString("field '${e.field}' not founded"))
     }
     return (status, respBody.toString())
 }

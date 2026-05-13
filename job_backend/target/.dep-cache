@@ -1,20 +1,10 @@
 {
   "bin": {
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.cjo": {
-      "package": "stdx",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.encoding.json.stream.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.encoding.json.stream.cjo": {
       "package": "stdx.encoding.json.stream",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [],
       "std-dependencies": [
         {
@@ -76,146 +66,11 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.encoding.json.cjo": {
-      "package": "stdx.encoding.json",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [
-        {
-          "orPackage": "",
-          "package": "stdx.serialization.serialization",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "to_json.cj"
-            }
-          ]
-        }
-      ],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "json_object.cj"
-            },
-            {
-              "file": "native.cj"
-            },
-            {
-              "file": "to_json.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.convert",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "native.cj"
-            }
-          ]
-        }
-      ],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.aspectCJ.cjo": {
-      "package": "stdx.aspectCJ",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.compress.cjo": {
-      "package": "stdx.compress",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.encoding.cjo": {
-      "package": "stdx.encoding",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.encoding.url.cjo": {
-      "package": "stdx.encoding.url",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "form.cj"
-            },
-            {
-              "file": "url.cj"
-            },
-            {
-              "file": "url_util.cj"
-            }
-          ]
-        }
-      ],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.encoding.base64.cjo": {
-      "package": "stdx.encoding.base64",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.crypto.cjo": {
-      "package": "stdx.crypto",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.encoding.hex.cjo": {
-      "package": "stdx.encoding.hex",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.crypto.crypto.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.crypto.crypto.cjo": {
       "package": "stdx.crypto.crypto",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [
         {
           "orPackage": "",
@@ -279,44 +134,57 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.crypto.digest.cjo": {
-      "package": "stdx.crypto.digest",
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.crypto.cjo": {
+      "package": "stdx.crypto",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.encoding.json.cjo": {
+      "package": "stdx.encoding.json",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [
+        {
+          "orPackage": "",
+          "package": "stdx.serialization.serialization",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "to_json.cj"
+            }
+          ]
+        }
+      ],
       "std-dependencies": [
         {
           "orPackage": "",
-          "package": "std.crypto.digest",
+          "package": "std.collection",
           "isStd": true,
           "imports": [
             {
-              "file": "hmac.cj"
+              "file": "json_object.cj"
             },
             {
-              "file": "md5.cj"
+              "file": "native.cj"
             },
             {
-              "file": "sha1.cj"
-            },
+              "file": "to_json.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.convert",
+          "isStd": true,
+          "imports": [
             {
-              "file": "sha224.cj"
-            },
-            {
-              "file": "sha256.cj"
-            },
-            {
-              "file": "sha384.cj"
-            },
-            {
-              "file": "sha512.cj"
-            },
-            {
-              "file": "sm3.cj"
-            },
-            {
-              "file": "util.cj"
+              "file": "native.cj"
             }
           ]
         }
@@ -324,11 +192,98 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.log.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.aspectCJ.cjo": {
+      "package": "stdx.aspectCJ",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.encoding.base64.cjo": {
+      "package": "stdx.encoding.base64",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.encoding.url.cjo": {
+      "package": "stdx.encoding.url",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.collection",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "form.cj"
+            },
+            {
+              "file": "url.cj"
+            },
+            {
+              "file": "url_util.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.cjo": {
+      "package": "stdx",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.encoding.cjo": {
+      "package": "stdx.encoding",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.encoding.hex.cjo": {
+      "package": "stdx.encoding.hex",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.compress.cjo": {
+      "package": "stdx.compress",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [],
+      "std-dependencies": [],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.log.cjo": {
       "package": "stdx.log",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [],
       "std-dependencies": [
         {
@@ -386,11 +341,11 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.compress.zlib.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.compress.zlib.cjo": {
       "package": "stdx.compress.zlib",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [],
       "std-dependencies": [
         {
@@ -420,11 +375,107 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.crypto.x509.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.crypto.keys.cjo": {
+      "package": "stdx.crypto.keys",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559236,
+      "dependencies": [
+        {
+          "orPackage": "",
+          "package": "stdx.crypto.digest",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "ecdsa.cj"
+            },
+            {
+              "file": "native.cj"
+            },
+            {
+              "file": "rsa.cj"
+            },
+            {
+              "file": "sm2.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "stdx.crypto.x509",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "ecdsa.cj"
+            },
+            {
+              "file": "native.cj"
+            },
+            {
+              "file": "rsa.cj"
+            },
+            {
+              "file": "sm2.cj"
+            }
+          ]
+        }
+      ],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.crypto.digest",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "rsa.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.io",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "rsa.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.math.numeric",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "rsa.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.sync",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "ecdsa.cj"
+            },
+            {
+              "file": "rsa.cj"
+            },
+            {
+              "file": "sm2.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.crypto.x509.cjo": {
       "package": "stdx.crypto.x509",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [
         {
           "orPackage": "",
@@ -576,51 +627,12 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.crypto.keys.cjo": {
-      "package": "stdx.crypto.keys",
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.crypto.digest.cjo": {
+      "package": "stdx.crypto.digest",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [
-        {
-          "orPackage": "",
-          "package": "stdx.crypto.digest",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "ecdsa.cj"
-            },
-            {
-              "file": "native.cj"
-            },
-            {
-              "file": "rsa.cj"
-            },
-            {
-              "file": "sm2.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "stdx.crypto.x509",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "ecdsa.cj"
-            },
-            {
-              "file": "native.cj"
-            },
-            {
-              "file": "rsa.cj"
-            },
-            {
-              "file": "sm2.cj"
-            }
-          ]
-        }
-      ],
+      "timeStamp": 1778559236,
+      "dependencies": [],
       "std-dependencies": [
         {
           "orPackage": "",
@@ -628,43 +640,31 @@
           "isStd": true,
           "imports": [
             {
-              "file": "rsa.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.io",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "rsa.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.math.numeric",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "rsa.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.sync",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "ecdsa.cj"
+              "file": "hmac.cj"
             },
             {
-              "file": "rsa.cj"
+              "file": "md5.cj"
             },
             {
-              "file": "sm2.cj"
+              "file": "sha1.cj"
+            },
+            {
+              "file": "sha224.cj"
+            },
+            {
+              "file": "sha256.cj"
+            },
+            {
+              "file": "sha384.cj"
+            },
+            {
+              "file": "sha512.cj"
+            },
+            {
+              "file": "sm3.cj"
+            },
+            {
+              "file": "util.cj"
             }
           ]
         }
@@ -672,65 +672,31 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.serialization.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.serialization.cjo": {
       "package": "stdx.serialization",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559237,
       "dependencies": [],
       "std-dependencies": [],
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.serialization.serialization.cjo": {
-      "package": "stdx.serialization.serialization",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "data_model.cj"
-            },
-            {
-              "file": "serializable.cj"
-            }
-          ]
-        }
-      ],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.net.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.net.cjo": {
       "package": "stdx.net",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [],
       "std-dependencies": [],
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.unittest.cjo": {
-      "package": "stdx.unittest",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [],
-      "std-dependencies": [],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.unittest.data.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.unittest.data.cjo": {
       "package": "stdx.unittest.data",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559237,
       "dependencies": [
         {
           "orPackage": "",
@@ -830,11 +796,35 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.logger.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.serialization.serialization.cjo": {
+      "package": "stdx.serialization.serialization",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559237,
+      "dependencies": [],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.collection",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "data_model.cj"
+            },
+            {
+              "file": "serializable.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.logger.cjo": {
       "package": "stdx.logger",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559236,
       "dependencies": [
         {
           "orPackage": "",
@@ -938,151 +928,11 @@
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.net.tls.cjo": {
-      "package": "stdx.net.tls",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593371,
-      "dependencies": [
-        {
-          "orPackage": "",
-          "package": "stdx.crypto.digest",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "tls_signature.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "stdx.crypto.x509",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "certificate.cj"
-            },
-            {
-              "file": "handshake.cj"
-            },
-            {
-              "file": "sessions.cj"
-            },
-            {
-              "file": "tls_client_config.cj"
-            },
-            {
-              "file": "tls_config.cj"
-            },
-            {
-              "file": "tls_server_config.cj"
-            },
-            {
-              "file": "tls_socket.cj"
-            },
-            {
-              "file": "tls_socket_state.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "stdx.encoding.hex",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "sessions.cj"
-            }
-          ]
-        }
-      ],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection.concurrent",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "bridge.cj"
-            },
-            {
-              "file": "sessions.cj"
-            },
-            {
-              "file": "sessions.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.io",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "context.cj"
-            },
-            {
-              "file": "stream.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.net",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "tls_socket.cj"
-            },
-            {
-              "file": "tls_socket.cj"
-            },
-            {
-              "file": "tls_socket_state.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.sync",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "context.cj"
-            },
-            {
-              "file": "lazy.cj"
-            },
-            {
-              "file": "sessions.cj"
-            },
-            {
-              "file": "stream.cj"
-            },
-            {
-              "file": "tls_socket.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.time",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "sessions.cj"
-            }
-          ]
-        }
-      ],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\lib\\stdx\\stdx.net.http.cjo": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.net.http.cjo": {
       "package": "stdx.net.http",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593371,
+      "timeStamp": 1778559237,
       "dependencies": [
         {
           "orPackage": "",
@@ -1754,167 +1604,61 @@
       ],
       "testUsed": false,
       "mockUsed": false
-    }
-  },
-  "pkg-build": {
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\data": {
-      "package": "job_backend.data",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593402,
-      "dependencies": [
-        {
-          "orPackage": "",
-          "package": "job_backend.models",
-          "isStd": false,
-          "imports": [
-            {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\data\\JobData.cj"
-            }
-          ]
-        }
-      ],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\data\\JobData.cj"
-            }
-          ]
-        }
-      ],
-      "testUsed": false,
-      "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\models": {
-      "package": "job_backend.models",
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.unittest.cjo": {
+      "package": "stdx.unittest",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593402,
+      "timeStamp": 1778559237,
       "dependencies": [],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection",
-          "isStd": true,
-          "imports": [
-            {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\models\\JobModel.cj"
-            }
-          ]
-        }
-      ],
+      "std-dependencies": [],
       "testUsed": false,
       "mockUsed": false
     },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src": {
-      "package": "job_backend",
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\lib\\stdx\\stdx.net.tls.cjo": {
+      "package": "stdx.net.tls",
       "isMacro": false,
       "accessLevel": "public",
-      "timeStamp": 1778593402,
+      "timeStamp": 1778559237,
       "dependencies": [
         {
           "orPackage": "",
-          "package": "job_backend.apis",
+          "package": "stdx.crypto.digest",
           "isStd": false,
           "imports": [
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
+              "file": "tls_signature.cj"
             }
           ]
         },
         {
           "orPackage": "",
-          "package": "job_backend.data",
+          "package": "stdx.crypto.x509",
           "isStd": false,
           "imports": [
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "job_backend.models",
-          "isStd": false,
-          "imports": [
+              "file": "certificate.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
-            }
-          ]
-        }
-      ],
-      "std-dependencies": [
-        {
-          "orPackage": "",
-          "package": "std.collection",
-          "isStd": true,
-          "imports": [
+              "file": "handshake.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.convert",
-          "isStd": true,
-          "imports": [
+              "file": "sessions.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.net",
-          "isStd": true,
-          "imports": [
+              "file": "tls_client_config.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "std.sync",
-          "isStd": true,
-          "imports": [
+              "file": "tls_config.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\main.cj"
-            }
-          ]
-        }
-      ],
-      "testUsed": false,
-      "mockUsed": false
-    },
-    "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis": {
-      "package": "job_backend.apis",
-      "isMacro": false,
-      "accessLevel": "public",
-      "timeStamp": 1778593402,
-      "dependencies": [
-        {
-          "orPackage": "",
-          "package": "job_backend.data",
-          "isStd": false,
-          "imports": [
+              "file": "tls_server_config.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis\\JobApi.cj"
-            }
-          ]
-        },
-        {
-          "orPackage": "",
-          "package": "job_backend.models",
-          "isStd": false,
-          "imports": [
+              "file": "tls_socket.cj"
+            },
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis\\JobApi.cj"
+              "file": "tls_socket_state.cj"
             }
           ]
         },
@@ -1924,17 +1668,108 @@
           "isStd": false,
           "imports": [
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis\\JobApi.cj"
+              "file": "sessions.cj"
+            }
+          ]
+        }
+      ],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.collection.concurrent",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "bridge.cj"
+            },
+            {
+              "file": "sessions.cj"
+            },
+            {
+              "file": "sessions.cj"
             }
           ]
         },
         {
           "orPackage": "",
-          "package": "stdx.encoding.json",
+          "package": "std.io",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "context.cj"
+            },
+            {
+              "file": "stream.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.net",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "tls_socket.cj"
+            },
+            {
+              "file": "tls_socket.cj"
+            },
+            {
+              "file": "tls_socket_state.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.sync",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "context.cj"
+            },
+            {
+              "file": "lazy.cj"
+            },
+            {
+              "file": "sessions.cj"
+            },
+            {
+              "file": "stream.cj"
+            },
+            {
+              "file": "tls_socket.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.time",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "sessions.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    }
+  },
+  "pkg-build": {
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\data": {
+      "package": "job_backend.data",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559237,
+      "dependencies": [
+        {
+          "orPackage": "",
+          "package": "job_backend.models",
           "isStd": false,
           "imports": [
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis\\JobApi.cj"
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\data\\JobData.cj"
             }
           ]
         }
@@ -1946,7 +1781,90 @@
           "isStd": true,
           "imports": [
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis\\JobApi.cj"
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\data\\JobData.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\models": {
+      "package": "job_backend.models",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778559237,
+      "dependencies": [],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.collection",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\models\\JobModel.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis": {
+      "package": "job_backend.apis",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778642815,
+      "dependencies": [
+        {
+          "orPackage": "",
+          "package": "job_backend.data",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis\\JobApi.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "job_backend.models",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis\\JobApi.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "stdx.encoding.hex",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis\\JobApi.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "stdx.encoding.json",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis\\JobApi.cj"
+            }
+          ]
+        }
+      ],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.collection",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis\\JobApi.cj"
             }
           ]
         },
@@ -1956,7 +1874,89 @@
           "isStd": true,
           "imports": [
             {
-              "file": "D:\\Desktop\\Kaillier\\cj_project\\new_project\\job_backend\\src\\apis\\JobApi.cj"
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\apis\\JobApi.cj"
+            }
+          ]
+        }
+      ],
+      "testUsed": false,
+      "mockUsed": false
+    },
+    "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src": {
+      "package": "job_backend",
+      "isMacro": false,
+      "accessLevel": "public",
+      "timeStamp": 1778640286,
+      "dependencies": [
+        {
+          "orPackage": "",
+          "package": "job_backend.apis",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "job_backend.data",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "job_backend.models",
+          "isStd": false,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
+            }
+          ]
+        }
+      ],
+      "std-dependencies": [
+        {
+          "orPackage": "",
+          "package": "std.collection",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.convert",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.net",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
+            }
+          ]
+        },
+        {
+          "orPackage": "",
+          "package": "std.sync",
+          "isStd": true,
+          "imports": [
+            {
+              "file": "E:\\Learn\\cangjie\\works\\bighomework\\groupwork\\job_backend\\src\\main.cj"
             }
           ]
         }
