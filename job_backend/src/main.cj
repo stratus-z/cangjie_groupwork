@@ -1,110 +1,87 @@
 package job_backend
 
-import job_backend.models.*
-import job_backend.data.*
-import std.net.*
-import std.collection.*
-import std.sync.*
-import std.convert.*
 import job_backend.apis.*
+import job_backend.data.*
+import job_backend.models.*
+import std.collection.*
+import std.io.*
+import std.sync.*
+import stdx.net.http.*
 
 public let mtx = Mutex()
 
-//---@return (method, path, headers, body)
-func getHttpRequest(client: TcpSocket): (String, String, HashMap<String, String>, String) {
-    let buf = Array<UInt8>(1024, repeat: 0)
-    var method: String = ""
-    var path: String = ""
-    var headers = HashMap<String,String>()
-    var body: String = ""
-    var bytesRead = client.read(buf)
-    if (bytesRead <= 0) {
-        return (method, path, headers, body)
+func readToEnd(input: InputStream): Array<Byte> {
+    let buf = Array<Byte>(1024, repeat: 0)
+    let result = ArrayList<Byte>()
+    var len = input.read(buf)
+    while (len > 0) {
+        result.add(all: buf[0..len])
+        len = input.read(buf)
     }
-    var reqStr = String.fromUtf8(buf[0 .. bytesRead])
-    // println("*******************")
-    // println(reqStr)
-    // println("*******************")
-    let parts = reqStr.split("\r\n\r\n")
-    let lines = parts[0].split("\r\n")
-    let firstLineParts = lines[0].split(" ")
-    var contentLength: Int64 = 0
-    if (firstLineParts.size >= 2){
-        method = firstLineParts[0]
-        path = firstLineParts[1]
-    }
-    for (i in 1 .. lines.size) {
-        let lineParts = lines[i].split(": ")
-        if (lineParts.size==2) {
-            headers[lineParts[0]]=lineParts[1]
-            if (lineParts[0].toAsciiLower()=="content-length") {
-                contentLength = Int64.parse(lineParts[1])
+    return result.toArray()
+}
+
+func bodyOf(ctx: HttpContext): String {
+    return String.fromUtf8(readToEnd(ctx.request.body))
+}
+
+func headersOf(ctx: HttpContext): HashMap<String, String> {
+    let headers = HashMap<String, String>()
+    for ((name, values) in ctx.request.headers) {
+        for (value in values) {
+            headers[name] = value
+            if (name == "authorization") {
+                headers["Authorization"] = value
             }
+            break
         }
     }
-    for (i in 1 .. parts.size) {
-        body += parts[i]
-    }
-    while (Int64(body.size) < contentLength) {
-        let chunkBuf = Array<UInt8>(1024, repeat: 0)
-        let n = client.read(chunkBuf)
-        if (n <= 0) { break }
-        body += String.fromUtf8(chunkBuf[0 .. n])
-    }
-    // println(method)
-    // println(path)
-    // println(headers)
-    // println(body)
-    return (method, path, headers, body)
+    return headers
 }
 
-func sendHttpResponse(client: TcpSocket, statusCode: String, body: String) {
-    let response = "HTTP/1.1 ${statusCode}\r\n" +
-                   "Access-Control-Allow-Origin: *\r\n" +
-                   "Content-Type: text/plain\r\n" +
-                   "Content-Length: ${body.size}\r\n" +
-                   "Connection: close\r\n\r\n" +
-                   body
-    client.write(response.toArray())
+func statusCode(status: String): UInt16 {
+    if (status.startsWith("200")) { return 200 }
+    if (status.startsWith("400")) { return 400 }
+    if (status.startsWith("401")) { return 401 }
+    if (status.startsWith("404")) { return 404 }
+    if (status.startsWith("409")) { return 409 }
+    if (status.startsWith("500")) { return 500 }
+    return 500
 }
 
-func handleConnection(client: TcpSocket) {
-    let (method, path, headers, body) = getHttpRequest(client)
-    if (method == "" || path == "") { return }
-    var respBody = ""
+func respond(ctx: HttpContext, status: String, body: String): Unit {
+    ctx.responseBuilder
+        .status(statusCode(status))
+        .header("Access-Control-Allow-Origin", "*")
+        .header("Content-Type", "text/plain")
+        .body(body)
+}
+
+func handleApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, String>, String) -> (String, String)): Unit {
+    if (ctx.request.method != expectedMethod) {
+        respond(ctx, "404 Not Found", "{\"message\": \"api not found\"}")
+        return
+    }
+
     var status = ""
+    var respBody = ""
     mtx.lock()
     try {
-        if (path == "/api/register" && method == "POST") {
-            (status, respBody) = register(body)
-        } else if (path == "/api/login" && method == "POST") {
-            (status, respBody) = login(body)
-        } else if (path == "/api/getJobs" && method == "GET") {
-            (status, respBody) = getJobs()
-        } else if (path == "/api/apply" && method == "POST") {
-            (status, respBody) = apply(headers, body)
-        } else if (path == "/api/decideApplication" && method == "POST") {
-            (status, respBody) = decideApplication(headers, body)
-        } else if (path == "/api/removeJob" && method == "POST") {
-            (status, respBody) = removeJob(headers, body)
-        } else if (path == "/api/publishJob" && method == "POST") {
-            (status, respBody) = publishJob(headers, body)
-        } else {
-            status = "404 Not Found"
-            respBody = "{\"message\": \"api not found\"}"
-        }
+        (status, respBody) = api(headersOf(ctx), bodyOf(ctx))
     } catch (e: Exception) {
         status = "500 Internal Server Error"
         respBody = "{\"message\": \"error\"}"
     } finally {
         mtx.unlock()
     }
-    
-    sendHttpResponse(client, status, respBody)
+    respond(ctx, status, respBody)
+}
+
+func handleBodyOnlyApi(ctx: HttpContext, expectedMethod: String, api: (String) -> (String, String)): Unit {
+    handleApi(ctx, expectedMethod, { _: HashMap<String, String>, body: String => api(body) })
 }
 
 main() {
-    // Some initial data
     users["admin"] = User("admin", password: "123")
     tokens["admin"] = "admin-token"
     jobs.add(Job(nextJobId, "校园巡逻", 50, "负责校园晚间安全", "admin", "13800138000", "主校区", "18:00 - 22:00", 2))
@@ -114,20 +91,26 @@ main() {
     jobs.add(Job(nextJobId, "代码家教", 200, "辅导Cangjie编程", "admin", "13800138002", "线上", "周末", 1))
     nextJobId += 1
 
-    let serverSocket = TcpServerSocket(bindAt: 8080)
-    serverSocket.bind()
-    println("Backend is running at http://127.0.0.1:8080")
+    let server = ServerBuilder()
+        .addr("0.0.0.0")
+        .port(8080)
+        .build()
 
-    while (true) {
-        let client = serverSocket.accept()
-        spawn {
-            try {
-                handleConnection(client)
-            } catch (e: Exception) {
-                // Ignore connection errors
-            } finally {
-                client.close()
-            }
+    server.distributor.register("/api/register", { ctx => handleBodyOnlyApi(ctx, "POST", register) })
+    server.distributor.register("/api/login", { ctx => handleBodyOnlyApi(ctx, "POST", login) })
+    server.distributor.register("/api/getJobs", { ctx =>
+        if (ctx.request.method == "GET") {
+            let (status, respBody) = getJobs()
+            respond(ctx, status, respBody)
+        } else {
+            respond(ctx, "404 Not Found", "{\"message\": \"api not found\"}")
         }
-    }
+    })
+    server.distributor.register("/api/apply", { ctx => handleApi(ctx, "POST", apply) })
+    server.distributor.register("/api/decideApplication", { ctx => handleApi(ctx, "POST", decideApplication) })
+    server.distributor.register("/api/removeJob", { ctx => handleApi(ctx, "POST", removeJob) })
+    server.distributor.register("/api/publishJob", { ctx => handleApi(ctx, "POST", publishJob) })
+
+    println("Backend is running at http://127.0.0.1:8080")
+    server.serve()
 }

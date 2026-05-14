@@ -229,6 +229,9 @@ class JobManageView {
     }
 
     private func handleReject(app: Application) {
+        this.isError = false
+        this.message = "正在拒绝该报名..."
+        this.uiRefresh++
         this.service.decideApplication(this.job.id, app.name, "reject", { ok =>
             if (ok) {
                 for (i in 0..this.job.applications.size) {
@@ -250,6 +253,9 @@ class JobManageView {
     }
 
     private func handleApprove(app: Application) {
+        this.isError = false
+        this.message = "正在通过该报名..."
+        this.uiRefresh++
         this.service.decideApplication(this.job.id, app.name, "approve", { ok =>
             if (ok) {
                 for (i in 0..this.job.applications.size) {
@@ -340,7 +346,6 @@ class JobManageView {
                                         .fontColor(Color(0xFFFFFFFF))
                                         .borderRadius(UI_RADIUS_PILL)
                                         .height(32)
-                                        .enabled(this.job.recruited < this.job.totalQuota)
                                         .onClick({ _: ClickEvent => this.handleApprove(app) })
                                 }.width(50.percent).justifyContent(FlexAlign.End)
                             }

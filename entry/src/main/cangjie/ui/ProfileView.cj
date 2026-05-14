@@ -25,6 +25,7 @@ public class ProfileView {
     @State var showMyDemands: Bool = false
     @State var showAppliedDemands: Bool = false
     @State var publishedJobCount: Int64 = 0
+    @State var pendingReviewCount: Int64 = 0
     @State var incomeCardOpacity: Float64 = 1.0
     @State var publishCardOpacity: Float64 = 1.0
 
@@ -42,6 +43,7 @@ public class ProfileView {
             this.currentUserName = ""
             this.currentUserIncome = 0
             this.publishedJobCount = 0
+            this.pendingReviewCount = 0
             return
         }
 
@@ -51,12 +53,19 @@ public class ProfileView {
 
         this.service.getAllJobs({ list: ArrayList<Job> =>
             var count = 0
+            var pendingCount = 0
             for (job in list) {
                 if (job.publisherName == this.currentUserName) {
                     count++
+                    for (app in job.applications) {
+                        if (app.status == "pending") {
+                            pendingCount++
+                        }
+                    }
                 }
             }
             this.publishedJobCount = count
+            this.pendingReviewCount = pendingCount
         })
     }
 
@@ -188,6 +197,16 @@ public class ProfileView {
                             .fontColor(Color(0xFF8C00))
                             .fontWeight(FontWeight.Bold)
                             .margin(top: 10)
+
+                        Row() {
+                            Text(if (this.pendingReviewCount > 0) { "待审核 " + this.pendingReviewCount.toString() + " 个" } else { "暂无待审核" })
+                                .fontSize(13)
+                                .fontColor(if (this.pendingReviewCount > 0) { UI_COLOR_WARNING } else { UI_COLOR_TEXT_WEAK })
+                        }
+                        .padding(top: 6, bottom: 6, left: 10, right: 10)
+                        .backgroundColor(if (this.pendingReviewCount > 0) { Color(0xFFFFF6E8) } else { UI_COLOR_SURFACE_SOFT })
+                        .borderRadius(UI_RADIUS_PILL)
+                        .margin(top: 10)
                     }
                     .padding(22)
                     .margin(top: 20)

@@ -11,7 +11,6 @@ import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.models.Job
-import ohos_app_cangjie_entry.models.Application
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
@@ -87,19 +86,28 @@ public class MarketView {
     func build() {
         Column() {
             if (this.selectedJob.isSome()) {
-                JobDetailView(
-                    job: this.selectedJob.getOrThrow(),
-                    currentUserName: this.service.getCurrentUserName(),
-                    onBack: { => this.selectedJob = None },
-                    onApply: { id: Int64, contact: String =>
-                        this.handleApply(id, contact)
-                        this.selectedJob = None
-                    },
-                    onDelete: { id: Int64 =>
-                        this.handleDelete(id)
-                        this.selectedJob = None
-                    }
-                )
+                if (this.selectedJob.getOrThrow().publisherName == this.service.getCurrentUserName()) {
+                    JobManageView(
+                        job: this.selectedJob.getOrThrow(),
+                        service: this.service,
+                        onBack: { => this.selectedJob = None },
+                        onRefresh: { => this.onGlobalRefresh() }
+                    )
+                } else {
+                    JobDetailView(
+                        job: this.selectedJob.getOrThrow(),
+                        currentUserName: this.service.getCurrentUserName(),
+                        onBack: { => this.selectedJob = None },
+                        onApply: { id: Int64, contact: String =>
+                            this.handleApply(id, contact)
+                            this.selectedJob = None
+                        },
+                        onDelete: { id: Int64 =>
+                            this.handleDelete(id)
+                            this.selectedJob = None
+                        }
+                    )
+                }
             } else {
                 Column() {
                     Column() {
@@ -165,18 +173,12 @@ public class MarketView {
             this.message = "请先登录后再报名"
             return
         }
-        for (i in 0..this.jobs.size) {
-            if (this.jobs[i].id == jobId) {
-                this.jobs[i].applications.add(Application(currentUserName, contact, "pending"))
-                break
-            }
-        }
-        this.uiRefreshTrigger++ 
-        
+
         this.service.applyForJob(jobId, contact, { success: Bool =>
             if (success) {
                 this.isError = false
                 this.message = "报名成功，等待审核"
+                this.fetchData()
                 this.onGlobalRefresh() 
             } else {
                 this.isError = true
@@ -220,6 +222,60 @@ class JobCard {
     var onDelete: (Int64) -> Unit
     var onCardClick: () -> Unit
     @State var cardOpacity: Float64 = 1.0
+
+    private func getPendingApplicationCount(): Int64 {
+        var count: Int64 = 0
+        for (a in this.job.applications) {
+            if (a.status == "pending") {
+                count++
+            }
+        }
+        return count
+    }
+
+    private func getApprovedApplicationCount(): Int64 {
+        var count: Int64 = 0
+        for (a in this.job.applications) {
+            if (a.status == "approved") {
+                count++
+            }
+        }
+        return count
+    }
+
+    private func hasPendingApplications(): Bool {
+        return this.getPendingApplicationCount() > 0
+    }
+
+    private func getPublisherStatusText(): String {
+        if (this.getPendingApplicationCount() > 0) {
+            return "待审核 " + this.getPendingApplicationCount().toString()
+        }
+        if (this.getApprovedApplicationCount() > 0) {
+            return "已通过 " + this.getApprovedApplicationCount().toString()
+        }
+        return "暂无报名"
+    }
+
+    private func getPublisherStatusBgColor(): Color {
+        if (this.getPendingApplicationCount() > 0) {
+            return Color(0xFFFFF6E8)
+        }
+        if (this.getApprovedApplicationCount() > 0) {
+            return UI_COLOR_APPROVED_BG
+        }
+        return UI_COLOR_SURFACE_SOFT
+    }
+
+    private func getPublisherStatusFontColor(): Color {
+        if (this.getPendingApplicationCount() > 0) {
+            return UI_COLOR_WARNING
+        }
+        if (this.getApprovedApplicationCount() > 0) {
+            return UI_COLOR_SUCCESS
+        }
+        return UI_COLOR_TEXT_SECONDARY
+    }
 
     // 计算按钮文本 (抽取逻辑，避免在 build 内部出现 let)
     func getStatusText(): String {
@@ -283,6 +339,17 @@ class JobCard {
 
                 if (this.job.publisherName == this.currentUserName) {
                     Row() {
+                        Row() {
+                            Text(this.getPublisherStatusText())
+                                .fontSize(12)
+                                .fontWeight(FontWeight.Medium)
+                                .fontColor(this.getPublisherStatusFontColor())
+                        }
+                        .padding(top: 6, bottom: 6, left: 12, right: 12)
+                        .backgroundColor(this.getPublisherStatusBgColor())
+                        .borderRadius(UI_RADIUS_PILL)
+                        .margin(right: 8)
+
                         Text("删除")
                             .fontSize(12)
                             .fontColor(Color(0xFFFFFFFF))
@@ -346,6 +413,18 @@ class JobCard {
                 .alignItems(HorizontalAlign.Start)
 
                 Blank()
+
+                if (this.job.publisherName == this.currentUserName && this.hasPendingApplications()) {
+                    Row() {
+                        Text("点击审核")
+                            .fontSize(12)
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor(UI_COLOR_WARNING)
+                    }
+                    .padding(top: 6, bottom: 6, left: 12, right: 12)
+                    .backgroundColor(Color(0xFFFFF6E8))
+                    .borderRadius(UI_RADIUS_PILL)
+                }
             }
             .width(100.percent)
         }

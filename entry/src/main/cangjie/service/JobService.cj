@@ -128,8 +128,9 @@ public class JobService {
     }
 
     private func postJsonAsync(path: String, bodyStr: String, needAuth: Bool, callback: (String) -> Unit): Unit {
-        let headers = HashMap<String, String>()
-        headers["Content-Type"] = "application/json"
+        let headers = HashMap<String, String>([
+            ("Content-Type", "application/json")
+        ])
         if (needAuth && this.authToken.size > 0) {
             headers["Authorization"] = "Bearer " + this.authToken
         }
