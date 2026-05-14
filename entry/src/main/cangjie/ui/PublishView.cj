@@ -5,333 +5,258 @@ import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
 import std.convert.*
+import std.sync.*
+import std.time.*
+import ohos_app_cangjie_entry.models.*
 
 @Component
 public class PublishView {
-    let onPublish: (String, Int64, String, String, String, String, Int64) -> Unit
+    let onPublish: (String, String, Int64, String, String, String, String, String, Int64, String) -> Unit
     let onCancel: () -> Unit
-    let onAppearSheet: () -> Unit
 
     @State var title: String = ""
+    @State var taskType: String = TaskType.partTime
     @State var salaryStr: String = ""
     @State var desc: String = ""
     @State var contactInfo: String = ""
     @State var location: String = ""
-    @State var yearStr: String = ""
-    @State var monthStr: String = ""
-    @State var dayStr: String = ""
-    @State var startHourStr: String = ""
-    @State var startMinuteStr: String = ""
-    @State var endHourStr: String = ""
-    @State var endMinuteStr: String = ""
+    @State var deadline: String = ""
+    @State var workingTime: String = ""
     @State var quotaStr: String = ""
+    @State var remark: String = ""
     @State var errorMsg: String = ""
+    @State var successMsg: String = ""
+    @State var submitting: Bool = false
+    @State var enterOffset: Int64 = 0
+    @State var enterOpacity: Float64 = 1.0
 
-    private func containsReservedDelimiter(value: String): Bool {
-        return value.indexOf("@@").isSome() || value.indexOf("||").isSome() || value.indexOf(";;").isSome()
+    protected override func aboutToAppear(): Unit {
+        ()
     }
 
     private func isBlank(value: String): Bool {
         return value.trimAscii().size == 0
     }
 
-    private func parseIntField(value: String): Option<Int64> {
-        try {
-            return Some(Int64.parse(value.trimAscii()))
-        } catch (e: Exception) {
-            return None
-        }
+    private func containsReservedDelimiter(value: String): Bool {
+        return value.indexOf("@@").isSome() || value.indexOf("||").isSome() || value.indexOf(";;").isSome()
     }
 
-    private func twoDigits(value: Int64): String {
-        if (value < 10) {
-            return "0" + value.toString()
-        }
-        return value.toString()
+    private func selectType(value: String): Unit {
+        this.taskType = value
     }
 
-    protected override func aboutToAppear() {
-        this.onAppearSheet()
-    }
-
-    private func submitPublish() {
-        if (this.isBlank(this.title) || this.isBlank(this.contactInfo) || this.isBlank(this.location) ||
-            this.isBlank(this.yearStr) || this.isBlank(this.monthStr) || this.isBlank(this.dayStr) ||
-            this.isBlank(this.startHourStr) || this.isBlank(this.startMinuteStr) || this.isBlank(this.endHourStr) || this.isBlank(this.endMinuteStr)) {
-            this.errorMsg = "请将名称、联系方式、工作地点及工作时间等必填项填写完整。"
+    private func validateAndSubmit(): Unit {
+        if (this.submitting) {
             return
         }
-
-        if (this.title.size > 40) {
-            this.errorMsg = "岗位名称最多 40 个字符。"
+        this.successMsg = ""
+        if (this.isBlank(this.title) || this.isBlank(this.salaryStr) || this.isBlank(this.contactInfo) ||
+            this.isBlank(this.location) || this.isBlank(this.deadline) || this.isBlank(this.quotaStr)) {
+            this.errorMsg = "请完善标题、酬金、地点、截止时间、人数和联系方式。"
             return
         }
-        if (this.desc.size > 500) {
-            this.errorMsg = "描述最多 500 个字符。"
+        if (this.title.size > 40 || this.location.size > 60 || this.contactInfo.size > 40) {
+            this.errorMsg = "标题、地点或联系方式过长，请精简后发布。"
             return
         }
-        if (this.contactInfo.size > 40 || this.location.size > 60) {
-            this.errorMsg = "联系方式/地点输入过长，请精简后重试。"
+        if (this.desc.size > 500 || this.remark.size > 160) {
+            this.errorMsg = "描述或备注过长，请保留关键信息。"
             return
         }
         if (this.contactInfo.indexOf(" ").isSome()) {
             this.errorMsg = "联系方式不能包含空格。"
             return
         }
-        if (this.containsReservedDelimiter(this.title) || this.containsReservedDelimiter(this.desc) || this.containsReservedDelimiter(this.contactInfo) || this.containsReservedDelimiter(this.location)) {
-            this.errorMsg = "输入不能包含 @@、||、;;，请修改后再发布。"
+        if (this.containsReservedDelimiter(this.title) || this.containsReservedDelimiter(this.desc) ||
+            this.containsReservedDelimiter(this.contactInfo) || this.containsReservedDelimiter(this.location)) {
+            this.errorMsg = "输入不能包含 @@、||、;; 等保留分隔符。"
             return
         }
 
-        var salary = 0
-        var quota = 0
+        var salary: Int64 = 0
+        var quota: Int64 = 0
         try {
             salary = Int64.parse(this.salaryStr.trimAscii())
         } catch (e: Exception) {
-            this.errorMsg = "薪酬必须是正整数。"
+            this.errorMsg = "酬金必须是正整数。"
             return
         }
-        if (salary <= 0) {
-            this.errorMsg = "薪酬必须大于 0。"
-            return
-        }
-
         try {
             quota = Int64.parse(this.quotaStr.trimAscii())
         } catch (e: Exception) {
-            this.errorMsg = "招募人数必须是正整数。"
+            this.errorMsg = "人数需求必须是正整数。"
+            return
+        }
+        if (salary <= 0 || salary > 100000) {
+            this.errorMsg = "酬金范围建议为 1~100000 元。"
             return
         }
         if (quota <= 0 || quota > 9999) {
-            this.errorMsg = "招募人数范围应为 1~9999。"
+            this.errorMsg = "人数需求范围应为 1~9999。"
             return
         }
-
-        let yearOpt = this.parseIntField(this.yearStr)
-        let monthOpt = this.parseIntField(this.monthStr)
-        let dayOpt = this.parseIntField(this.dayStr)
-        let startHourOpt = this.parseIntField(this.startHourStr)
-        let startMinuteOpt = this.parseIntField(this.startMinuteStr)
-        let endHourOpt = this.parseIntField(this.endHourStr)
-        let endMinuteOpt = this.parseIntField(this.endMinuteStr)
-
-        if (yearOpt.isNone() || monthOpt.isNone() || dayOpt.isNone() || startHourOpt.isNone() || startMinuteOpt.isNone() || endHourOpt.isNone() || endMinuteOpt.isNone()) {
-            this.errorMsg = "工作时间请输入有效数字。"
-            return
-        }
-
-        let year = yearOpt.getOrThrow()
-        let month = monthOpt.getOrThrow()
-        let day = dayOpt.getOrThrow()
-        let startHour = startHourOpt.getOrThrow()
-        let startMinute = startMinuteOpt.getOrThrow()
-        let endHour = endHourOpt.getOrThrow()
-        let endMinute = endMinuteOpt.getOrThrow()
-
-        if (year < 2020 || year > 2100) {
-            this.errorMsg = "年份范围建议为 2020~2100。"
-            return
-        }
-        if (month < 1 || month > 12) {
-            this.errorMsg = "月份应为 1~12。"
-            return
-        }
-        if (day < 1 || day > 31) {
-            this.errorMsg = "日期应为 1~31。"
-            return
-        }
-        if (startHour < 0 || startHour > 23 || endHour < 0 || endHour > 23) {
-            this.errorMsg = "小时应为 0~23。"
-            return
-        }
-        if (startMinute < 0 || startMinute > 59 || endMinute < 0 || endMinute > 59) {
-            this.errorMsg = "分钟应为 0~59。"
-            return
-        }
-
-        let startTotalMinutes = startHour * 60 + startMinute
-        let endTotalMinutes = endHour * 60 + endMinute
-        if (endTotalMinutes <= startTotalMinutes) {
-            this.errorMsg = "结束时间必须晚于开始时间。"
-            return
-        }
-
-        let workingTimeText = year.toString() + "年" + this.twoDigits(month) + "月" + this.twoDigits(day) + "日 " +
-            this.twoDigits(startHour) + ":" + this.twoDigits(startMinute) + "-" +
-            this.twoDigits(endHour) + ":" + this.twoDigits(endMinute)
 
         this.errorMsg = ""
-        this.onPublish(this.title.trimAscii(), salary, this.desc.trimAscii(), this.contactInfo.trimAscii(), this.location.trimAscii(), workingTimeText, quota)
+        this.submitting = true
+        let timeText = if (this.workingTime.trimAscii().size > 0) { this.workingTime.trimAscii() } else { this.deadline.trimAscii() }
+        this.onPublish(
+            this.title.trimAscii(),
+            this.taskType,
+            salary,
+            this.desc.trimAscii(),
+            this.contactInfo.trimAscii(),
+            this.location.trimAscii(),
+            timeText,
+            this.deadline.trimAscii(),
+            quota,
+            this.remark.trimAscii()
+        )
     }
 
     func build() {
         Column() {
             Row() {
                 Button("取消")
+                    .height(36)
                     .backgroundColor(UI_COLOR_PRIMARY_SOFT)
                     .fontColor(UI_COLOR_TEXT_SECONDARY)
                     .borderRadius(UI_RADIUS_PILL)
-                    .height(36)
                     .onClick({ _: ClickEvent => this.onCancel() })
-
                 Blank()
-
-                Button("发布")
-                    .backgroundColor(UI_COLOR_PRIMARY)
-                    .fontColor(Color(0xFFFFFF))
-                    .borderRadius(UI_RADIUS_PILL)
+                Button(if (this.submitting) { "发布中" } else { "发布" })
                     .height(36)
-                    .onClick({ _: ClickEvent => this.submitPublish() })
+                    .backgroundColor(if (this.submitting) { UI_COLOR_MUTED_BUTTON } else { UI_COLOR_PRIMARY })
+                    .fontColor(Color(0xFFFFFFFF))
+                    .borderRadius(UI_RADIUS_PILL)
+                    .enabled(!this.submitting)
+                    .onClick({ _: ClickEvent => this.validateAndSubmit() })
             }
             .width(100.percent)
             .margin(top: 10, bottom: 18)
 
             Scroll() {
                 Column() {
-                    Text("发布新兼职/需求")
-                        .fontSize(26)
+                    Text("发布校园任务")
+                        .fontSize(UI_FONT_SIZE_HERO)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(UI_COLOR_TEXT_MAIN)
                         .width(100.percent)
-                        .margin(bottom: 6)
-
-                    Text("请完善岗位信息，发布后会展示在校园集市")
-                        .fontSize(13)
+                    Text("用清晰的信息提高报名质量，发布后可在我的发布中管理审核。")
+                        .fontSize(UI_FONT_SIZE_HINT)
                         .fontColor(UI_COLOR_TEXT_WEAK)
+                        .margin(top: 6, bottom: 18)
                         .width(100.percent)
-                        .margin(bottom: 20)
 
-                    CommonTextInput(label: "岗位名称", textValue: this.title, onTextChange: { val => this.title = val })
-                    CommonTextInput(label: "薪酬（元）", textValue: this.salaryStr, onTextChange: { val => this.salaryStr = val })
-                    CommonTextInput(label: "招募人数", textValue: this.quotaStr, onTextChange: { val => this.quotaStr = val })
-                    CommonTextInput(label: "联系方式（必填）", textValue: this.contactInfo, onTextChange: { val => this.contactInfo = val })
-                    CommonTextInput(label: "工作地点（必填）", textValue: this.location, onTextChange: { val => this.location = val })
-
-                    Text("工作时间（必填）")
-                        .fontSize(14)
-                        .fontColor(UI_COLOR_TEXT_SECONDARY)
+                    Column() {
+                        Text("基础信息")
+                            .fontSize(UI_FONT_SIZE_SECTION)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(UI_COLOR_TEXT_MAIN)
+                            .width(100.percent)
+                            .margin(bottom: 14)
+                        CommonTextInput(label: "任务标题 *", textValue: this.title, placeholderText: "例如：周五活动签到协助", onTextChange: { value => this.title = value })
+                        Text("任务类型 *")
+                            .fontSize(UI_FONT_SIZE_HINT)
+                            .fontColor(UI_COLOR_TEXT_SECONDARY)
+                            .width(100.percent)
+                            .margin(bottom: 8)
+                        Row() {
+                            FilterChip(label: "兼职", value: TaskType.partTime, selectedType: this.taskType, onTypeChange: { value => this.selectType(value) })
+                            FilterChip(label: "跑腿", value: TaskType.errand, selectedType: this.taskType, onTypeChange: { value => this.selectType(value) })
+                            FilterChip(label: "辅导", value: TaskType.tutor, selectedType: this.taskType, onTypeChange: { value => this.selectType(value) })
+                        }
                         .width(100.percent)
-                        .margin(bottom: 6)
-                    Row() {
-                        TextInput(placeholder: "年", text: this.yearStr)
-                            .width(88)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.yearStr = val })
-                        Text("年")
-                            .fontSize(13)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(left: 6, right: 10)
-
-                        TextInput(placeholder: "月", text: this.monthStr)
-                            .width(64)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.monthStr = val })
-                        Text("月")
-                            .fontSize(13)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(left: 6, right: 10)
-
-                        TextInput(placeholder: "日", text: this.dayStr)
-                            .width(64)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.dayStr = val })
-                        Text("日")
-                            .fontSize(13)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(left: 6)
+                        .margin(bottom: 10)
+                        Row() {
+                            FilterChip(label: "活动", value: TaskType.activity, selectedType: this.taskType, onTypeChange: { value => this.selectType(value) })
+                            FilterChip(label: "二手", value: TaskType.secondHand, selectedType: this.taskType, onTypeChange: { value => this.selectType(value) })
+                            FilterChip(label: "其他", value: TaskType.other, selectedType: this.taskType, onTypeChange: { value => this.selectType(value) })
+                        }
+                        .width(100.percent)
                     }
+                    .alignItems(HorizontalAlign.Start)
+                    .padding(18)
+                    .backgroundColor(UI_COLOR_CARD_BG)
+                    .borderRadius(UI_RADIUS_CARD)
                     .width(100.percent)
-                    .margin(bottom: 10)
 
-                    Row() {
-                        Text("开始")
-                            .fontSize(13)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .width(38)
-                        TextInput(placeholder: "时", text: this.startHourStr)
-                            .width(82)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.startHourStr = val })
-                        Text(":")
-                            .fontSize(14)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(left: 8, right: 8)
-                        TextInput(placeholder: "分", text: this.startMinuteStr)
-                            .width(82)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.startMinuteStr = val })
+                    Column() {
+                        Text("酬金与安排")
+                            .fontSize(UI_FONT_SIZE_SECTION)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(UI_COLOR_TEXT_MAIN)
+                            .width(100.percent)
+                            .margin(bottom: 14)
+                        CommonTextInput(label: "酬金（元）*", textValue: this.salaryStr, placeholderText: "例如：80", onTextChange: { value => this.salaryStr = value })
+                        CommonTextInput(label: "人数需求 *", textValue: this.quotaStr, placeholderText: "例如：3", onTextChange: { value => this.quotaStr = value })
+                        CommonTextInput(label: "地点 *", textValue: this.location, placeholderText: "例如：图书馆一层", onTextChange: { value => this.location = value })
+                        CommonTextInput(label: "截止时间 *", textValue: this.deadline, placeholderText: "例如：5月20日 18:00", onTextChange: { value => this.deadline = value })
+                        CommonTextInput(label: "任务时间", textValue: this.workingTime, placeholderText: "例如：5月21日 14:00-17:00", onTextChange: { value => this.workingTime = value })
                     }
+                    .alignItems(HorizontalAlign.Start)
+                    .padding(18)
+                    .backgroundColor(UI_COLOR_CARD_BG)
+                    .borderRadius(UI_RADIUS_CARD)
                     .width(100.percent)
-                    .margin(bottom: 6)
+                    .margin(top: 14)
 
-                    Text("到")
-                        .fontSize(12)
-                        .fontColor(UI_COLOR_TEXT_WEAK)
-                        .width(100.percent)
-                        .margin(bottom: 6)
-
-                    Row() {
-                        Text("结束")
-                            .fontSize(13)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .width(38)
-                        TextInput(placeholder: "时", text: this.endHourStr)
-                            .width(82)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
+                    Column() {
+                        Text("详情与联系")
+                            .fontSize(UI_FONT_SIZE_SECTION)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(UI_COLOR_TEXT_MAIN)
+                            .width(100.percent)
+                            .margin(bottom: 14)
+                        CommonTextInput(label: "联系方式 *", textValue: this.contactInfo, placeholderText: "微信 / 手机号 / 邮箱", onTextChange: { value => this.contactInfo = value })
+                        Text("任务描述")
+                            .fontSize(UI_FONT_SIZE_HINT)
+                            .fontColor(UI_COLOR_TEXT_SECONDARY)
+                            .width(100.percent)
+                            .margin(bottom: 6)
+                        TextArea(placeholder: "说明具体工作内容、报名条件和注意事项", text: this.desc)
+                            .height(122)
+                            .backgroundColor(UI_COLOR_SURFACE_SOFT)
                             .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.endHourStr = val })
-                        Text(":")
-                            .fontSize(14)
-                            .fontColor(UI_COLOR_TEXT_WEAK)
-                            .margin(left: 8, right: 8)
-                        TextInput(placeholder: "分", text: this.endMinuteStr)
-                            .width(82)
-                            .height(44)
-                            .backgroundColor(UI_COLOR_CARD_BG)
+                            .onChange({ value: String => this.desc = value })
+                            .margin(bottom: 14)
+                        Text("备注")
+                            .fontSize(UI_FONT_SIZE_HINT)
+                            .fontColor(UI_COLOR_TEXT_SECONDARY)
+                            .width(100.percent)
+                            .margin(bottom: 6)
+                        TextArea(placeholder: "可选：如自备物品、集合方式等", text: this.remark)
+                            .height(76)
+                            .backgroundColor(UI_COLOR_SURFACE_SOFT)
                             .borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ val: String => this.endMinuteStr = val })
+                            .onChange({ value: String => this.remark = value })
                     }
+                    .alignItems(HorizontalAlign.Start)
+                    .padding(18)
+                    .backgroundColor(UI_COLOR_CARD_BG)
+                    .borderRadius(UI_RADIUS_CARD)
                     .width(100.percent)
-                    .margin(bottom: 14)
+                    .margin(top: 14)
 
-                    Text("具体描述")
-                        .fontSize(14)
-                        .fontColor(UI_COLOR_TEXT_SECONDARY)
-                        .width(100.percent)
-                        .margin(bottom: 6)
-                    TextArea(placeholder: "", text: this.desc)
-                        .height(128)
-                        .backgroundColor(UI_COLOR_CARD_BG)
-                        .borderRadius(UI_RADIUS_INPUT)
-                        .onChange({ val: String => this.desc = val })
-                        .margin(bottom: 20)
-
-                    if (this.errorMsg.size > 0) {
-                        Text(this.errorMsg)
-                            .fontColor(UI_COLOR_ERROR)
-                            .fontSize(14)
-                            .margin(bottom: 20)
+                    Column() {
+                        StatusMessageView(message: if (this.errorMsg.size > 0) { this.errorMsg } else { this.successMsg }, isError: this.errorMsg.size > 0)
                     }
+                        .margin(top: 14)
+
+                    Row() {}
+                        .height(100)
                 }
-                .width(100.percent)
+                .width(92.percent)
+                .alignItems(HorizontalAlign.Start)
             }
-            .width(100.percent)
             .layoutWeight(1)
+            .width(100.percent)
         }
-        .padding(top: 16, bottom: 10, left: 20, right: 20)
+        .padding(top: 16, bottom: 10, left: 0, right: 0)
         .width(100.percent)
         .height(100.percent)
-        .backgroundColor(UI_COLOR_SURFACE_SOFT)
+        .backgroundColor(UI_COLOR_PAGE_BG)
+        .opacity(this.enterOpacity)
+        .translate(y: Float64(this.enterOffset))
     }
 }

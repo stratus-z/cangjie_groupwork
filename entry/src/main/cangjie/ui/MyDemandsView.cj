@@ -1,6 +1,3 @@
-﻿/**
- * Created on 2026/5/6
- */
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
@@ -10,8 +7,7 @@ import ohos.arkui.state_macro_manage.*
 import std.collection.ArrayList
 import std.sync.*
 import std.time.*
-import ohos_app_cangjie_entry.models.Job
-import ohos_app_cangjie_entry.models.Application
+import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
 
 @Component
@@ -22,19 +18,22 @@ public class MyDemandsView {
     var onBack: () -> Unit
 
     @State var myJobs: ArrayList<Job> = ArrayList<Job>()
+    @State var visibleJobs: ArrayList<Job> = ArrayList<Job>()
     @State var selectedJob: Option<Job> = Option<Job>.None
-    @State var uiRefreshTrigger: Int64 = 0
+    @State var selectedStatus: String = TaskType.all
+    @State var deletingJobId: Int64 = -1
+    @State var showDeleteDialog: Bool = false
     @State var isRefreshing: Bool = false
     @State var message: String = ""
     @State var isError: Bool = false
     private var livePollSeq: Int64 = 0
 
-    protected override func aboutToAppear() {
+    protected override func aboutToAppear(): Unit {
         this.fetchData()
         this.startLivePolling()
     }
 
-    protected override func aboutToDisappear() {
+    protected override func aboutToDisappear(): Unit {
         this.livePollSeq++
     }
 
@@ -48,35 +47,52 @@ public class MyDemandsView {
             return
         }
         this.fetchData()
-        Timer.once(Duration.millisecond * 1800, { =>
-            this.pollLive(seq)
-        })
+        Timer.once(Duration.millisecond * 2200, { => this.pollLive(seq) })
     }
 
     func onGlobalRefreshChanged(): Unit {
         this.fetchData()
     }
 
+    private func startManualRefresh(): Unit {
+        this.isRefreshing = true
+        this.isError = false
+        this.message = "正在刷新..."
+        this.fetchData()
+    }
+
+    private func finishRefresh(text: String, error: Bool): Unit {
+        if (this.isRefreshing) {
+            this.isRefreshing = false
+            this.isError = error
+            this.message = text
+        } else if (error) {
+            this.isError = true
+            this.message = text
+        }
+    }
+
+    private func applyFilter(): Unit {
+        let filtered = ArrayList<Job>()
+        for (job in this.myJobs) {
+            if (this.selectedStatus == TaskType.all || statusForJob(job) == this.selectedStatus) {
+                filtered.add(job)
+            }
+        }
+        this.visibleJobs = filtered
+    }
+
     private func fetchData() {
         this.service.getAllJobs({ list =>
             let filteredJobs = ArrayList<Job>()
             let userName = this.service.getCurrentUserName()
-            if (userName.size == 0) {
-                this.myJobs = filteredJobs
-                this.uiRefreshTrigger++
-                if (this.isRefreshing) {
-                    Timer.once(Duration.millisecond * 320, { =>
-                        this.isRefreshing = false
-                    })
-                }
-                return
-            }
             for (job in list) {
                 if (job.publisherName == userName) {
                     filteredJobs.add(job)
                 }
             }
             this.myJobs = filteredJobs
+            this.applyFilter()
             if (this.selectedJob.isSome()) {
                 let selectedId = this.selectedJob.getOrThrow().id
                 for (job in filteredJobs) {
@@ -86,118 +102,199 @@ public class MyDemandsView {
                     }
                 }
             }
-            this.uiRefreshTrigger++
-            if (this.isRefreshing) {
-                Timer.once(Duration.millisecond * 320, { =>
-                    this.isRefreshing = false
-                })
+            if (list.size == 0 && this.service.getLastError().size > 0) {
+                this.finishRefresh(this.service.getLastError(), true)
+            } else if (this.isRefreshing) {
+                this.finishRefresh("刷新完成，已同步我的发布", false)
             } else {
                 this.isRefreshing = false
             }
         })
     }
 
-    func build() {
-        Column() {
-            if (this.selectedJob.isSome()) {
-                JobManageView(
-                    job: this.selectedJob.getOrThrow(),
-                    service: this.service,
-                    onBack: { => this.selectedJob = None },
-                    onRefresh: { => this.onGlobalRefresh() }
-                )
-            } else {
-                PageHeaderView(title: "我发布的需求", subtitle: "查看和管理你发布的岗位", onBack: this.onBack, onRefresh: { => this.fetchData() })
-
-                StatusMessageView(message: this.message, isError: this.isError)
-
-                Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
-                    Column() {
-                        if (this.myJobs.size == 0) {
-                            EmptyStateView(text: "暂无发布的需求")
-                        } else {
-                            List(space: 15) {
-                                ForEach(this.myJobs, itemGenerator: { job: Job, index: Int64 =>
-                                    ListItem() {
-                                        JobCard(
-                                            job: job,
-                                            currentUserName: this.service.getCurrentUserName(),
-                                            refreshCounter: this.uiRefreshTrigger,
-                                            onApply: { id: Int64, contact: String => },
-                                            onDelete: { id: Int64 => this.handleDelete(id) },
-                                            onCardClick: { => this.selectedJob = Some(job) }
-                                        )
-                                    }
-                                })
-                                ListItem() {
-                                    Row() {}
-                                        .height(118)
-                                }
-                            }
-                            .width(92.percent)
-                            .layoutWeight(1)
-                            .padding(bottom: 16)
-                        }
-                    }
-                    .width(100.percent)
-                    .layoutWeight(1)
-                }
-                .onRefreshing({ =>
-                    if (!this.isRefreshing) {
-                        this.isRefreshing = true
-                        this.fetchData()
-                    }
-                })
-                .width(100.percent)
-                .layoutWeight(1)
-            }
+    private func totalPending(): Int64 {
+        var count = 0
+        for (job in this.myJobs) {
+            count += taskMetrics(job).pendingApplications
         }
-        .width(100.percent)
-        .height(100.percent)
-        .backgroundColor(UI_COLOR_PAGE_BG)
+        return count
     }
 
-    private func handleDelete(jobId: Int64) {
-        let newJobs = ArrayList<Job>()
-        for (i in 0..this.myJobs.size) {
-            if (this.myJobs[i].id != jobId) {
-                newJobs.add(this.myJobs[i])
-            }
+    private func expectedCost(): Int64 {
+        var amount = 0
+        for (job in this.myJobs) {
+            amount += taskMetrics(job).expectedCost
         }
-        this.myJobs = newJobs
-        this.uiRefreshTrigger++
+        return amount
+    }
 
+    private func requestDelete(jobId: Int64): Unit {
+        this.deletingJobId = jobId
+        this.showDeleteDialog = true
+    }
+
+    private func confirmDelete(): Unit {
+        let jobId = this.deletingJobId
+        this.showDeleteDialog = false
         this.service.removeJob(jobId, { success =>
             if (success) {
                 this.isError = false
-                this.message = "删除成功"
+                this.message = "已关闭并删除该任务"
+                this.fetchData()
                 this.onGlobalRefresh()
             } else {
                 this.isError = true
                 this.message = this.service.getLastError()
-                this.fetchData()
             }
         })
+    }
+
+    func build() {
+        Stack() {
+            Column() {
+                if (this.selectedJob.isSome()) {
+                    JobManageView(
+                        job: this.selectedJob.getOrThrow(),
+                        service: this.service,
+                        onBack: { => this.selectedJob = None },
+                        onRefresh: { => this.onGlobalRefresh() }
+                    )
+                } else {
+                    Column() {
+                        Row() {
+                            Column() {
+                                Text("我的发布")
+                                    .fontSize(UI_FONT_SIZE_HERO)
+                                    .fontWeight(FontWeight.Bold)
+                                    .fontColor(Color(0xFFFFFFFF))
+                                Text("管理任务与报名审核")
+                                    .fontSize(UI_FONT_SIZE_HINT)
+                                    .fontColor(Color(0xDFFFFFFF))
+                                    .margin(top: 4)
+                            }
+                            .alignItems(HorizontalAlign.Start)
+                            Blank()
+                            StatusTag(status: TaskStatus.reviewing, text: "发布者")
+                        }
+                        .width(100.percent)
+                    }
+                    .width(92.percent)
+                    .padding(top: 22, bottom: 22, left: 18, right: 18)
+                    .borderRadius(24)
+                    .backgroundColor(UI_COLOR_PRIMARY)
+                    .margin(top: 18, bottom: 16)
+                    .shadow(radius: Float64(18), color: Color(0x242F6BFF))
+
+                    Column() {
+                        StatusFilterBar(
+                            selectedStatus: this.selectedStatus,
+                            onStatusChange: { value =>
+                                this.selectedStatus = value
+                                this.applyFilter()
+                            }
+                        )
+                    }
+                    .width(92.percent)
+
+                    StatusMessageView(message: this.message, isError: this.isError)
+
+                    Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
+                        Column() {
+                            if (this.visibleJobs.size == 0) {
+                                EmptyStateView(text: "这里会展示你发布过的任务，以及待审核报名。")
+                            } else {
+                                List(space: 14) {
+                                    ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
+                                        ListItem() {
+                                            Column() {
+                                                TaskCard(
+                                                    job: job,
+                                                    currentUserName: this.service.getCurrentUserName(),
+                                                    onCardClick: { => this.selectedJob = Some(job) }
+                                                )
+                                                Row() {
+                                                    Button("审核报名")
+                                                        .layoutWeight(1)
+                                                        .height(38)
+                                                        .borderRadius(UI_RADIUS_BUTTON)
+                                                        .backgroundColor(UI_COLOR_PRIMARY)
+                                                        .fontColor(Color(0xFFFFFFFF))
+                                                        .margin(right: 10)
+                                                        .onClick({ _: ClickEvent => this.selectedJob = Some(job) })
+                                                    Button("关闭")
+                                                        .width(88)
+                                                        .height(38)
+                                                        .borderRadius(UI_RADIUS_BUTTON)
+                                                        .backgroundColor(UI_COLOR_DANGER_SOFT)
+                                                        .fontColor(UI_COLOR_DANGER)
+                                                        .onClick({ _: ClickEvent => this.requestDelete(job.id) })
+                                                }
+                                                .width(100.percent)
+                                                .margin(top: 8)
+                                            }
+                                        }
+                                    })
+                                    ListItem() { Row() {}.height(110) }
+                                }
+                                .width(92.percent)
+                                .layoutWeight(1)
+                            }
+                        }
+                        .width(100.percent)
+                        .layoutWeight(1)
+                    }
+                    .onRefreshing({ =>
+                        this.startManualRefresh()
+                    })
+                    .width(100.percent)
+                    .layoutWeight(1)
+                }
+            }
+            .width(100.percent)
+            .height(100.percent)
+            .backgroundColor(UI_COLOR_PAGE_BG)
+
+            ConfirmDialog(
+                visible: this.showDeleteDialog,
+                title: "确认关闭任务？",
+                message: "关闭后将从列表中移除，已报名同学会失去该任务入口。",
+                confirmText: "关闭",
+                onConfirm: { => this.confirmDelete() },
+                onCancel: { => this.showDeleteDialog = false }
+            )
+        }
+        .width(100.percent)
+        .height(100.percent)
+    }
+
+    private func countByStatus(status: String): Int64 {
+        var count = 0
+        for (job in this.myJobs) {
+            if (statusForJob(job) == status) {
+                count++
+            }
+        }
+        return count
     }
 }
 
 @Component
-class JobManageView {
+public class JobManageView {
     var job: Job
     var service: JobService
     var onBack: () -> Unit
     var onRefresh: () -> Unit
 
-    @State var uiRefresh: Int64 = 0
     @State var message: String = ""
     @State var isError: Bool = false
+    @State var actionOpacity: Float64 = 1.0
     private var livePollSeq: Int64 = 0
 
-    protected override func aboutToAppear() {
+    protected override func aboutToAppear(): Unit {
         this.startLivePolling()
     }
 
-    protected override func aboutToDisappear() {
+    protected override func aboutToDisappear(): Unit {
         this.livePollSeq++
     }
 
@@ -211,9 +308,7 @@ class JobManageView {
             return
         }
         this.refreshCurrentJob()
-        Timer.once(Duration.millisecond * 1200, { =>
-            this.pollLive(seq)
-        })
+        Timer.once(Duration.millisecond * 1800, { => this.pollLive(seq) })
     }
 
     private func refreshCurrentJob() {
@@ -221,30 +316,33 @@ class JobManageView {
             for (item in list) {
                 if (item.id == this.job.id) {
                     this.job = item
-                    this.uiRefresh++
                     return
                 }
             }
         })
     }
 
+    private func pulse(): Unit {
+        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
+            this.actionOpacity = 0.72
+        })
+        Timer.once(Duration.millisecond * 110, { =>
+            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
+                this.actionOpacity = 1.0
+            })
+        })
+    }
+
     private func handleReject(app: Application) {
+        this.pulse()
+        this.message = "正在拒绝 " + app.name + " 的报名..."
         this.isError = false
-        this.message = "正在拒绝该报名..."
-        this.uiRefresh++
         this.service.decideApplication(this.job.id, app.name, "reject", { ok =>
             if (ok) {
-                for (i in 0..this.job.applications.size) {
-                    if (this.job.applications[i].name == app.name) {
-                        this.job.applications.remove(i..i+1)
-                        break
-                    }
-                }
-                this.uiRefresh++
+                this.message = "已拒绝该报名"
+                this.isError = false
                 this.onRefresh()
                 this.refreshCurrentJob()
-                this.isError = false
-                this.message = "已拒绝该报名"
             } else {
                 this.isError = true
                 this.message = this.service.getLastError()
@@ -253,23 +351,15 @@ class JobManageView {
     }
 
     private func handleApprove(app: Application) {
+        this.pulse()
+        this.message = "正在通过 " + app.name + " 的报名..."
         this.isError = false
-        this.message = "正在通过该报名..."
-        this.uiRefresh++
         this.service.decideApplication(this.job.id, app.name, "approve", { ok =>
             if (ok) {
-                for (i in 0..this.job.applications.size) {
-                    if (this.job.applications[i].name == app.name) {
-                        this.job.applications[i].status = "approved"
-                        this.job.recruited += 1
-                        break
-                    }
-                }
-                this.uiRefresh++
+                this.message = "已通过报名，名额已更新"
+                this.isError = false
                 this.onRefresh()
                 this.refreshCurrentJob()
-                this.isError = false
-                this.message = "已通过该报名"
             } else {
                 this.isError = true
                 this.message = this.service.getLastError()
@@ -279,122 +369,87 @@ class JobManageView {
 
     func build() {
         Column() {
-            Row() {
-                Button("←")
-                    .onClick({ _: ClickEvent => this.onBack() })
-                    .margin(right: 20)
-                    .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                    .fontColor(UI_COLOR_TEXT_SECONDARY)
-                    .borderRadius(UI_RADIUS_PILL)
-                    .height(36)
+            PageHeaderView(title: "报名审核", subtitle: this.job.title, onBack: this.onBack, onRefresh: { => this.refreshCurrentJob() })
+            StatusMessageView(message: this.message, isError: this.isError)
 
-                Text("管理报名: " + job.title)
-                    .fontSize(22)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(UI_COLOR_TEXT_MAIN)
+            Row() {
+                StatCard(label: "待审核", value: countApplications(this.job, ApplicationStatus.pending).toString(), accent: UI_COLOR_WARNING)
+                StatCard(label: "已通过", value: countApplications(this.job, ApplicationStatus.approved).toString(), accent: UI_COLOR_SUCCESS)
+            }
+            .width(92.percent)
+            .margin(bottom: 14)
+
+            List(space: 12) {
+                ForEach(this.job.applications, itemGenerator: { app: Application, idx: Int64 =>
+                    ListItem() {
+                        ApplicationReviewCard(
+                            app: app,
+                            opacityValue: this.actionOpacity,
+                            onApprove: { => this.handleApprove(app) },
+                            onReject: { => this.handleReject(app) }
+                        )
+                    }
+                })
+                ListItem() { Row() {}.height(88) }
+            }
+            .width(92.percent)
+            .layoutWeight(1)
+        }
+        .width(100.percent)
+        .height(100.percent)
+        .backgroundColor(UI_COLOR_PAGE_BG)
+    }
+}
+
+@Component
+class ApplicationReviewCard {
+    var app: Application
+    var opacityValue: Float64
+    var onApprove: () -> Unit
+    var onReject: () -> Unit
+
+    func build() {
+        Column() {
+            Row() {
+                UserBriefCard(name: this.app.name, subtitle: "报名时间 " + this.app.appliedAt, score: "4.8")
             }
             .width(100.percent)
-            .margin(top: 24, bottom: 16)
-
-            StatusMessageView(message: this.message, isError: this.isError)
-            Text(this.uiRefresh.toString())
-                .fontSize(1)
-                .fontColor(Color.Transparent)
-                .height(1)
-
-            Text("招募进度: " + job.recruited.toString() + " / " + job.totalQuota.toString())
-                .fontSize(16)
-                .fontColor(UI_COLOR_TEXT_SECONDARY)
-                .margin(bottom: 20)
-
-            Text("待处理的报名:")
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(UI_COLOR_TEXT_MAIN)
-                .margin(bottom: 10)
-
-            List(space: 10) {
-                ForEach(this.job.applications, itemGenerator: { app: Application, idx: Int64 =>
-                    if (app.status == "pending") {
-                        ListItem() {
-                            Row() {
-                                    Column() {
-                                        Text(app.name).fontSize(17).fontWeight(FontWeight.Bold).fontColor(UI_COLOR_TEXT_MAIN)
-                                        Text("联系方式: " + app.contactInfo).fontSize(13).fontColor(UI_COLOR_TEXT_SECONDARY).margin(top: 4)
-                                        Row() {
-                                            Text("待处理")
-                                                .fontSize(11)
-                                                .fontColor(UI_COLOR_WARNING)
-                                        }
-                                        .padding(top: 4, bottom: 4, left: 8, right: 8)
-                                        .backgroundColor(Color(0xFFFFF6E8))
-                                        .borderRadius(UI_RADIUS_PILL)
-                                        .margin(top: 8)
-                                    }.alignItems(HorizontalAlign.Start).width(50.percent)
-
-                                Row() {
-                                    Button("拒绝")
-                                        .backgroundColor(UI_COLOR_DANGER)
-                                        .fontColor(Color(0xFFFFFFFF))
-                                        .borderRadius(UI_RADIUS_PILL)
-                                        .margin(right: 6)
-                                        .height(32)
-                                        .onClick({ _: ClickEvent => this.handleReject(app) })
-
-                                    Button("同意")
-                                        .backgroundColor(UI_COLOR_ACCENT)
-                                        .fontColor(Color(0xFFFFFFFF))
-                                        .borderRadius(UI_RADIUS_PILL)
-                                        .height(32)
-                                        .onClick({ _: ClickEvent => this.handleApprove(app) })
-                                }.width(50.percent).justifyContent(FlexAlign.End)
-                            }
-                            .width(100.percent)
-                            .padding(top: 14, bottom: 14, left: 14, right: 14)
-                            .backgroundColor(UI_COLOR_CARD_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                            .shadow(radius: Float64(8), color: Color(0x0E000000))
-                        }
-                    }
-                })
-            }.width(100.percent).layoutWeight(1)
-
-            Text("已通过的报名:")
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(UI_COLOR_TEXT_MAIN)
-                .margin(top: 20, bottom: 10)
-
-            List(space: 10) {
-                ForEach(this.job.applications, itemGenerator: { app: Application, idx: Int64 =>
-                    if (app.status == "approved") {
-                        ListItem() {
-                            Row() {
-                                Column() {
-                                    Text(app.name).fontSize(17).fontWeight(FontWeight.Bold).fontColor(UI_COLOR_TEXT_MAIN)
-                                    Text("联系方式: " + app.contactInfo).fontSize(13).fontColor(UI_COLOR_TEXT_SECONDARY).margin(top: 4)
-                                    Row() {
-                                        Text("已通过")
-                                            .fontSize(11)
-                                            .fontColor(UI_COLOR_SUCCESS)
-                                    }
-                                    .padding(top: 4, bottom: 4, left: 8, right: 8)
-                                    .backgroundColor(UI_COLOR_APPROVED_BG)
-                                    .borderRadius(UI_RADIUS_PILL)
-                                    .margin(top: 8)
-                                }.alignItems(HorizontalAlign.Start)
-                            }
-                            .width(100.percent)
-                            .padding(top: 14, bottom: 14, left: 14, right: 14)
-                            .backgroundColor(UI_COLOR_APPROVED_BG)
-                            .borderRadius(UI_RADIUS_INPUT)
-                        }
-                    }
-                })
-            }.width(100.percent).layoutWeight(1)
+            if (this.app.applyMessage.size > 0) {
+                Text(this.app.applyMessage)
+                    .fontSize(UI_FONT_SIZE_HINT)
+                    .fontColor(UI_COLOR_TEXT_SECONDARY)
+                    .margin(top: 10)
+                    .width(100.percent)
+            }
+            Row() {
+                StatusTag(status: this.app.status)
+                Blank()
+                if (this.app.status == ApplicationStatus.pending) {
+                    Button("拒绝")
+                        .height(34)
+                        .borderRadius(UI_RADIUS_PILL)
+                        .backgroundColor(UI_COLOR_DANGER_SOFT)
+                        .fontColor(UI_COLOR_DANGER)
+                        .margin(right: 8)
+                        .opacity(this.opacityValue)
+                        .onClick({ _: ClickEvent => this.onReject() })
+                    Button("通过")
+                        .height(34)
+                        .borderRadius(UI_RADIUS_PILL)
+                        .backgroundColor(UI_COLOR_ACCENT)
+                        .fontColor(Color(0xFFFFFFFF))
+                        .opacity(this.opacityValue)
+                        .onClick({ _: ClickEvent => this.onApprove() })
+                }
+            }
+            .width(100.percent)
+            .margin(top: 14)
         }
-        .width(92.percent)
-        .height(100.percent)
-        .padding(bottom: 20)
+        .alignItems(HorizontalAlign.Start)
+        .width(100.percent)
+        .padding(16)
+        .backgroundColor(if (this.app.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT } else { UI_COLOR_CARD_BG })
+        .borderRadius(UI_RADIUS_CARD_SMALL)
+        .shadow(radius: Float64(8), color: Color(0x0D000000))
     }
 }

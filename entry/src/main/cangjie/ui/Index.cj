@@ -1,6 +1,3 @@
-/**
- * Created on 2026/5/1
- */
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
@@ -10,27 +7,25 @@ import ohos.arkui.state_macro_manage.*
 import std.collection.ArrayList
 import std.sync.*
 import std.time.*
+import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
-import ohos_app_cangjie_entry.models.Job
 
 @Entry
 @Component
 class MainIndex {
     @State var backendService: JobService = JobService()
     @State var currentIndex: Int64 = 0
-    @State var isLogged: Bool = false // 记录登录态，默认第一次启动时为 false
-    @State var globalRefreshCounter: Int64 = 0 // 全局刷新触发器
-    @State var navBubbleOffsetX: Int64 = -84
-    @State var publishBtnOpacity: Float64 = 1.0
-    @State var isGlobalPublishing: Bool = false
-    @State var publishReturnIndex: Int64 = 0
-    @State var publishSheetTranslateY: Int64 = 1200
+    @State var isLogged: Bool = false
+    @State var globalRefreshCounter: Int64 = 0
     @State var pendingApplicationCount: Int64 = 0
+    @State var applicationUpdateBadgeCount: Int64 = 0
+    @State var realtimeNotice: String = ""
+    @State var noticeSeq: Int64 = 0
+    @State var noticeTicks: Int64 = 0
     @State var applicationPollSeq: Int64 = 0
     @State var jobsSnapshot: String = ""
     @State var myApplicationSnapshot: String = ""
-    @State var realtimeNotice: String = ""
-    @State var noticeSeq: Int64 = 0
+    @State var showPublishComposer: Bool = false
 
     private func pushRealtimeNotice(message: String): Unit {
         if (message.size == 0) {
@@ -38,38 +33,51 @@ class MainIndex {
         }
         this.noticeSeq++
         let localSeq = this.noticeSeq
+        this.noticeTicks = 2
         this.realtimeNotice = message
         Timer.once(Duration.millisecond * 2200, { =>
             if (localSeq == this.noticeSeq) {
                 this.realtimeNotice = ""
+                this.noticeTicks = 0
             }
         })
     }
 
     private func switchTab(index: Int64): Unit {
+        this.showPublishComposer = false
+        this.realtimeNotice = ""
+        this.noticeTicks = 0
+        if (index == 2) {
+            this.applicationUpdateBadgeCount = 0
+        }
         this.currentIndex = index
         this.globalRefreshCounter++
-        let targetX = if (index == 0) { -84 } else { 84 }
-        this.getUIContext().animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
-            this.navBubbleOffsetX = targetX
-        })
     }
 
-    private func pulsePublishButton(): Unit {
-        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
-            this.publishBtnOpacity = 0.72
-        })
-        Timer.once(Duration.millisecond * 95, { =>
-            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
-                this.publishBtnOpacity = 1.0
-            })
-        })
+    private func openPublishComposer(): Unit {
+        this.realtimeNotice = ""
+        this.noticeTicks = 0
+        this.showPublishComposer = true
     }
 
-    private func openPublishFromFab(): Unit {
-        this.publishReturnIndex = this.currentIndex
-        this.publishSheetTranslateY = 1200
-        this.isGlobalPublishing = true
+    private func finishPublishSuccess(): Unit {
+        this.realtimeNotice = ""
+        this.noticeTicks = 0
+        this.showPublishComposer = false
+        this.currentIndex = 1
+        this.notifyGlobalRefresh()
+    }
+
+    private func tickNotice(): Unit {
+        if (this.realtimeNotice.size == 0) {
+            this.noticeTicks = 0
+            return
+        }
+        if (this.noticeTicks <= 0) {
+            this.realtimeNotice = ""
+            return
+        }
+        this.noticeTicks--
     }
 
     private func notifyGlobalRefresh(): Unit {
@@ -77,39 +85,14 @@ class MainIndex {
         this.refreshRemoteState()
     }
 
-    private func closeGlobalPublish(): Unit {
-        this.getUIContext().animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
-            this.isGlobalPublishing = false
-            this.publishSheetTranslateY = 1200
-            this.currentIndex = this.publishReturnIndex
-            if (this.currentIndex == 0) {
-                this.navBubbleOffsetX = -84
-            } else {
-                this.navBubbleOffsetX = 84
-            }
-        }), { =>
-            this.publishSheetTranslateY = 1200
-        })
-    }
-
-    private func finishGlobalPublishSuccess(): Unit {
-        this.getUIContext().animateTo(AnimateParam(duration: 240, curve: Curve.EaseIn, onFinish: { =>
-            this.isGlobalPublishing = false
-            this.publishSheetTranslateY = 1200
-            this.currentIndex = 0
-            this.navBubbleOffsetX = -84
-            this.notifyGlobalRefresh()
-        }), { =>
-            this.publishSheetTranslateY = 1200
-        })
-    }
-
     private func refreshRemoteState(): Unit {
         if (!this.isLogged) {
             this.pendingApplicationCount = 0
+            this.applicationUpdateBadgeCount = 0
             this.jobsSnapshot = ""
             this.myApplicationSnapshot = ""
             this.realtimeNotice = ""
+            this.noticeTicks = 0
             return
         }
 
@@ -118,22 +101,18 @@ class MainIndex {
             this.pendingApplicationCount = 0
             this.jobsSnapshot = ""
             this.myApplicationSnapshot = ""
-            this.realtimeNotice = ""
             return
         }
 
         this.backendService.getAllJobs({ list: ArrayList<Job> =>
+            var didPushNotice = false
             var count = 0
             var snapshot = ""
             var mySnapshot = ""
             for (job in list) {
                 snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
-                if (job.publisherName == userName) {
-                    for (app in job.applications) {
-                        if (app.status == "pending") {
-                            count++
-                        }
-                    }
+                if (isPublisher(job, userName)) {
+                    count += countApplications(job, ApplicationStatus.pending)
                 }
                 for (app in job.applications) {
                     snapshot += app.name + "-" + app.status + ";"
@@ -148,15 +127,23 @@ class MainIndex {
                 this.globalRefreshCounter++
             }
             if (count > this.pendingApplicationCount) {
-                this.pushRealtimeNotice("有新的报名待你审核")
+                this.pushRealtimeNotice("有新的报名等待审核")
+                didPushNotice = true
             }
             if (this.myApplicationSnapshot.size > 0 && mySnapshot != this.myApplicationSnapshot) {
                 this.pushRealtimeNotice("你的报名状态有更新")
+                didPushNotice = true
+                if (this.currentIndex != 2) {
+                    this.applicationUpdateBadgeCount = 1
+                }
             }
 
             this.jobsSnapshot = snapshot
             this.myApplicationSnapshot = mySnapshot
             this.pendingApplicationCount = count
+            if (!didPushNotice) {
+                this.tickNotice()
+            }
         })
     }
 
@@ -170,185 +157,114 @@ class MainIndex {
             return
         }
         this.refreshRemoteState()
-        Timer.once(Duration.millisecond * 1500, { =>
+        Timer.once(Duration.millisecond * 1800, { =>
             this.pollApplications(seq)
         })
     }
 
     func build() {
-        if (!isLogged) {
-            // 未登录展示登录界面
-            LoginView(service: backendService, onLoginSuccess: { =>
+        if (!this.isLogged) {
+            LoginView(service: this.backendService, onLoginSuccess: { =>
                 this.isLogged = true
+                this.currentIndex = 0
+                this.showPublishComposer = false
                 this.refreshRemoteState()
                 this.startApplicationPolling()
             })
         } else {
-            // 已登录展示应用主功能
             Stack(alignContent: Alignment.Bottom) {
-                if (this.currentIndex == 0) {
+                Column() {
                     Column() {
-                        MarketView(
-                            service: backendService,
-                            globalRefreshCounter: this.globalRefreshCounter,
-                            onGlobalRefresh: { => this.notifyGlobalRefresh() }
-                        )
-                    }
-                    .width(100.percent)
-                    .height(100.percent)
-                } else {
-                    Column() {
-                        ProfileView(
-                            service: backendService,
-                            globalRefreshCounter: this.globalRefreshCounter,
-                            onLogout: { =>
-                                this.isLogged = false
-                                this.currentIndex = 0
-                                this.navBubbleOffsetX = -84
-                                this.isGlobalPublishing = false
-                                this.pendingApplicationCount = 0
-                                this.jobsSnapshot = ""
-                                this.myApplicationSnapshot = ""
-                                this.realtimeNotice = ""
-                                this.applicationPollSeq++
-                            },
-                            onGlobalRefresh: { => this.notifyGlobalRefresh() }
-                        )
-                    }
-                    .width(100.percent)
-                    .height(100.percent)
-                }
-
-                if (!this.isGlobalPublishing) {
-                    // 液泡式底部导航栏
-                    Column() {
-                        Stack(alignContent: Alignment.Center) {
-                            Row() {}
-                                .width(292)
-                                .height(52)
-                                .borderRadius(26)
-                                .backgroundColor(Color(0xFCFFFFFF))
-                                .shadow(radius: Float64(6), color: Color(0x08000000))
-
-                            Row() {}
-                                .width(108)
-                                .height(40)
-                                .borderRadius(20)
-                                .backgroundColor(UI_COLOR_PRIMARY_SOFT)
-                                .translate(x: Float64(this.navBubbleOffsetX))
-
-                            Row() {
-                                Row() {
-                                    Text("校园集市")
-                                        .fontSize(14)
-                                        .fontWeight(if (this.currentIndex == 0) { FontWeight.Bold } else { FontWeight.Normal })
-                                        .fontColor(if (this.currentIndex == 0) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
-                                }
-                                .width(108)
-                                .height(40)
-                                .justifyContent(FlexAlign.Center)
-                                .onClick({ _: ClickEvent =>
-                                    this.switchTab(0)
-                                })
-
-                                Row() {}
-                                    .width(76)
-                                    .height(40)
-
-                                Stack(alignContent: Alignment.TopEnd) {
-                                    Row() {
-                                        Text("个人中心")
-                                            .fontSize(14)
-                                            .fontWeight(if (this.currentIndex == 1) { FontWeight.Bold } else { FontWeight.Normal })
-                                            .fontColor(if (this.currentIndex == 1) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
-                                    }
-                                    .width(108)
-                                    .height(40)
-                                    .justifyContent(FlexAlign.Center)
-
-                                    if (this.pendingApplicationCount > 0) {
-                                        Row() {
-                                            Text(if (this.pendingApplicationCount > 99) { "99+" } else { this.pendingApplicationCount.toString() })
-                                                .fontSize(10)
-                                                .fontColor(Color(0xFFFFFFFF))
-                                                .fontWeight(FontWeight.Bold)
-                                        }
-                                        .height(18)
-                                        .padding(left: 6, right: 6)
-                                        .backgroundColor(UI_COLOR_DANGER)
-                                        .borderRadius(UI_RADIUS_PILL)
-                                    }
-                                }
-                                .width(108)
-                                .height(40)
-                                .onClick({ _: ClickEvent =>
-                                    this.switchTab(1)
-                                })
-                            }
-                            .width(292)
-                        }
-                        .width(302)
-                        .height(56)
-
-                        Column() {
-                            Button("+")
-                                .width(60)
-                                .height(60)
-                                .borderRadius(30)
-                                .fontSize(30)
-                                .fontWeight(FontWeight.Bold)
-                                .backgroundColor(UI_COLOR_PRIMARY)
-                                .fontColor(Color(0xFFFFFF))
-                                .shadow(radius: Float64(14), color: Color(0x332F6BFF))
-                                .opacity(this.publishBtnOpacity)
-                                .onClick({ _: ClickEvent =>
-                                    this.pulsePublishButton()
-                                    this.openPublishFromFab()
-                                })
-                            Text("发布需求")
-                                .fontSize(12)
-                                .fontColor(UI_COLOR_TEXT_SECONDARY)
-                                .fontWeight(FontWeight.Medium)
-                                .margin(top: 6)
-                        }
-                        .margin(top: -74)
-                    }
-                    .margin(bottom: 8)
-                }
-
-                if (this.isGlobalPublishing) {
-                    Stack() {
-                        Column() {}
-                            .width(100.percent)
-                            .height(100.percent)
-                            .backgroundColor(UI_COLOR_PAGE_BG)
-
-                        Column() {
+                        if (this.showPublishComposer) {
                             PublishView(
-                                onAppearSheet: { =>
-                                    this.getUIContext().animateTo(AnimateParam(duration: 300, curve: Curve.FastOutSlowIn), { =>
-                                        this.publishSheetTranslateY = 0
-                                    })
-                                },
-                                onPublish: { title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, quota: Int64 =>
-                                    this.backendService.publishJob(title, salary, desc, contactInfo, location, workingTime, quota, { success: Bool =>
+                                onPublish: { title: String, taskType: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, deadline: String, quota: Int64, remark: String =>
+                                    this.backendService.publishTask(title, taskType, salary, desc, contactInfo, location, workingTime, deadline, quota, remark, { success: Bool =>
                                         if (success) {
-                                            this.finishGlobalPublishSuccess()
+                                            this.finishPublishSuccess()
+                                        } else {
+                                            this.pushRealtimeNotice(this.backendService.getLastError())
                                         }
                                     })
                                 },
-                                onCancel: { =>
-                                    this.closeGlobalPublish()
-                                }
+                                onCancel: { => this.showPublishComposer = false }
+                            )
+                        } else if (this.currentIndex == 0) {
+                            MarketView(
+                                service: this.backendService,
+                                globalRefreshCounter: this.globalRefreshCounter,
+                                onGlobalRefresh: { => this.notifyGlobalRefresh() }
+                            )
+                        } else if (this.currentIndex == 1) {
+                            MyDemandsView(
+                                service: this.backendService,
+                                globalRefreshCounter: this.globalRefreshCounter,
+                                onGlobalRefresh: { => this.notifyGlobalRefresh() },
+                                onBack: { => this.currentIndex = 0 }
+                            )
+                        } else if (this.currentIndex == 2) {
+                            AppliedDemandsView(
+                                service: this.backendService,
+                                globalRefreshCounter: this.globalRefreshCounter,
+                                onGlobalRefresh: { => this.notifyGlobalRefresh() },
+                                onBack: { => this.currentIndex = 0 }
+                            )
+                        } else {
+                            ProfileView(
+                                service: this.backendService,
+                                globalRefreshCounter: this.globalRefreshCounter,
+                                onLogout: { =>
+                                    this.isLogged = false
+                                    this.currentIndex = 0
+                                    this.showPublishComposer = false
+                                    this.pendingApplicationCount = 0
+                                    this.applicationUpdateBadgeCount = 0
+                                    this.jobsSnapshot = ""
+                                    this.myApplicationSnapshot = ""
+                                    this.realtimeNotice = ""
+                                    this.noticeTicks = 0
+                                    this.applicationPollSeq++
+                                },
+                                onGlobalRefresh: { => this.notifyGlobalRefresh() }
                             )
                         }
-                        .width(100.percent)
-                        .height(100.percent)
-                        .translate(y: Float64(this.publishSheetTranslateY))
                     }
                     .width(100.percent)
-                    .height(100.percent)
+                    .layoutWeight(1)
+
+                    if (!this.showPublishComposer) {
+                        Row() {
+                            BottomTabItem(index: 0, title: "首页", currentIndex: this.currentIndex, badgeCount: 0, onSelect: { index => this.switchTab(index) })
+                            BottomTabItem(index: 1, title: "发布", currentIndex: this.currentIndex, badgeCount: this.pendingApplicationCount, onSelect: { index => this.switchTab(index) })
+
+                            Column() {
+                                Button("+")
+                                    .width(54)
+                                    .height(54)
+                                    .borderRadius(27)
+                                    .fontSize(28)
+                                    .fontWeight(FontWeight.Bold)
+                                    .backgroundColor(UI_COLOR_PRIMARY)
+                                    .fontColor(Color(0xFFFFFFFF))
+                                    .shadow(radius: Float64(10), color: Color(0x2A2F6BFF))
+                                    .onClick({ _: ClickEvent => this.openPublishComposer() })
+                            }
+                            .width(70)
+                            .height(68)
+                            .alignItems(HorizontalAlign.Center)
+                            .justifyContent(FlexAlign.Center)
+
+                            BottomTabItem(index: 2, title: "报名", currentIndex: this.currentIndex, badgeCount: this.applicationUpdateBadgeCount, onSelect: { index => this.switchTab(index) })
+                            BottomTabItem(index: 3, title: "我的", currentIndex: this.currentIndex, badgeCount: 0, onSelect: { index => this.switchTab(index) })
+                        }
+                        .width(100.percent)
+                        .height(72)
+                        .padding(left: 8, right: 8)
+                        .backgroundColor(Color(0xFFFFFFFF))
+                        .shadow(radius: Float64(8), color: Color(0x10000000))
+                    }
                 }
+                .width(100.percent)
+                .height(100.percent)
 
                 if (this.realtimeNotice.size > 0) {
                     Column() {
@@ -356,9 +272,55 @@ class MainIndex {
                     }
                     .width(100.percent)
                     .alignItems(HorizontalAlign.Center)
-                    .margin(bottom: 92)
+                    .margin(bottom: if (this.showPublishComposer) { 12 } else { 78 })
+                    .onClick({ _: ClickEvent =>
+                        this.realtimeNotice = ""
+                        this.noticeTicks = 0
+                    })
                 }
             }
+            .width(100.percent)
+            .height(100.percent)
         }
+    }
+}
+
+@Component
+class BottomTabItem {
+    var index: Int64
+    var title: String
+    @Prop var currentIndex: Int64
+    @Prop var badgeCount: Int64
+    var onSelect: (Int64) -> Unit
+
+    func build() {
+        Stack(alignContent: Alignment.TopEnd) {
+            Column() {
+                Text(this.title)
+                    .fontSize(UI_FONT_SIZE_CAPTION)
+                    .fontWeight(if (this.currentIndex == this.index) { FontWeight.Bold } else { FontWeight.Normal })
+                    .fontColor(if (this.currentIndex == this.index) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
+            }
+            .width(100.percent)
+            .height(68)
+            .justifyContent(FlexAlign.Center)
+
+            if (this.badgeCount > 0) {
+                Row() {
+                    Text(if (this.badgeCount > 99) { "99+" } else { this.badgeCount.toString() })
+                        .fontSize(10)
+                        .fontColor(Color(0xFFFFFFFF))
+                        .fontWeight(FontWeight.Bold)
+                }
+                .height(18)
+                .padding(left: 6, right: 6)
+                .backgroundColor(UI_COLOR_DANGER)
+                .borderRadius(UI_RADIUS_PILL)
+                .margin(top: 8, right: 8)
+            }
+        }
+        .layoutWeight(1)
+        .height(68)
+        .onClick({ _: ClickEvent => this.onSelect(this.index) })
     }
 }

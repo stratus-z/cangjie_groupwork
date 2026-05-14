@@ -1,17 +1,12 @@
-/**
- * Created on 2026/5/1
- */
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
-import std.sync.*
-import std.time.*
-import ohos_app_cangjie_entry.service.JobService
 import std.collection.ArrayList
-import ohos_app_cangjie_entry.models.Job
+import ohos_app_cangjie_entry.models.*
+import ohos_app_cangjie_entry.service.JobService
 
 @Component
 public class ProfileView {
@@ -22,14 +17,14 @@ public class ProfileView {
 
     @State var currentUserName: String = ""
     @State var currentUserIncome: Int64 = 0
+    @State var publishedJobCount: Int64 = 0
+    @State var appliedJobCount: Int64 = 0
+    @State var pendingReviewCount: Int64 = 0
     @State var showMyDemands: Bool = false
     @State var showAppliedDemands: Bool = false
-    @State var publishedJobCount: Int64 = 0
-    @State var pendingReviewCount: Int64 = 0
-    @State var incomeCardOpacity: Float64 = 1.0
-    @State var publishCardOpacity: Float64 = 1.0
+    @State var showIncome: Bool = false
 
-    protected override func aboutToAppear() {
+    protected override func aboutToAppear(): Unit {
         this.refreshUser()
     }
 
@@ -43,53 +38,38 @@ public class ProfileView {
             this.currentUserName = ""
             this.currentUserIncome = 0
             this.publishedJobCount = 0
+            this.appliedJobCount = 0
             this.pendingReviewCount = 0
             return
         }
 
         let user = currentUser.getOrThrow()
         this.currentUserName = user.name
-        this.currentUserIncome = user.totalIncome
+        this.currentUserIncome = 0
 
         this.service.getAllJobs({ list: ArrayList<Job> =>
-            var count = 0
-            var pendingCount = 0
+            var published = 0
+            var applied = 0
+            var pending = 0
+            var income = 0
             for (job in list) {
-                if (job.publisherName == this.currentUserName) {
-                    count++
-                    for (app in job.applications) {
-                        if (app.status == "pending") {
-                            pendingCount++
+                if (isPublisher(job, this.currentUserName)) {
+                    published++
+                    pending += countApplications(job, ApplicationStatus.pending)
+                }
+                match (findApplication(job, this.currentUserName)) {
+                    case Some(app) =>
+                        applied++
+                        if (app.status == ApplicationStatus.approved || app.status == ApplicationStatus.inProgress || app.status == ApplicationStatus.completed) {
+                            income += job.salary
                         }
-                    }
+                    case None => ()
                 }
             }
-            this.publishedJobCount = count
-            this.pendingReviewCount = pendingCount
-        })
-    }
-
-    private func openAppliedDemands() {
-        this.showAppliedDemands = true
-        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
-            this.incomeCardOpacity = 0.74
-        })
-        Timer.once(Duration.millisecond * 95, { =>
-            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
-                this.incomeCardOpacity = 1.0
-            })
-        })
-    }
-
-    private func openMyDemands() {
-        this.showMyDemands = true
-        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
-            this.publishCardOpacity = 0.74
-        })
-        Timer.once(Duration.millisecond * 95, { =>
-            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
-                this.publishCardOpacity = 1.0
-            })
+            this.publishedJobCount = published
+            this.appliedJobCount = applied
+            this.pendingReviewCount = pending
+            this.currentUserIncome = income
         })
     }
 
@@ -108,124 +88,135 @@ public class ProfileView {
                 onGlobalRefresh: this.onGlobalRefresh,
                 onBack: { => this.showAppliedDemands = false }
             )
+        } else if (this.showIncome) {
+            IncomeView(
+                service: this.service,
+                globalRefreshCounter: this.globalRefreshCounter,
+                onBack: { => this.showIncome = false }
+            )
         } else {
             Scroll() {
                 Column() {
-                    Stack() {
-                        Circle(width: Float64(86), height: Float64(86))
-                            .fill(UI_COLOR_PRIMARY)
-                        Text("ME")
-                            .fontSize(24)
-                            .fontWeight(FontWeight.Bold)
-                            .fontColor(Color(0xFFFFFFFF))
+                    Column() {
+                        Row() {
+                            Stack() {
+                                Circle(width: Float64(72), height: Float64(72))
+                                    .fill(UI_COLOR_PRIMARY)
+                                Text("校")
+                                    .fontSize(24)
+                                    .fontWeight(FontWeight.Bold)
+                                    .fontColor(Color(0xFFFFFFFF))
+                            }
+                            .margin(right: 14)
+                            Column() {
+                                Text(this.currentUserName)
+                                    .fontSize(24)
+                                    .fontWeight(FontWeight.Bold)
+                                    .fontColor(Color(0xFFFFFFFF))
+                                Text("星河大学 · 信用 4.8")
+                                    .fontSize(UI_FONT_SIZE_HINT)
+                                    .fontColor(Color(0xDFFFFFFF))
+                                    .margin(top: 5)
+                            }
+                            .alignItems(HorizontalAlign.Start)
+                            Blank()
+                        }
+                        .width(100.percent)
+                        Row() {
+                            Text("累计收益 ￥" + this.currentUserIncome.toString())
+                                .fontSize(UI_FONT_SIZE_BODY)
+                                .fontWeight(FontWeight.Bold)
+                                .fontColor(Color(0xFFFFFFFF))
+                            Blank()
+                            StatusTag(status: TaskStatus.recruiting, text: "校内认证")
+                        }
+                        .width(100.percent)
+                        .margin(top: 18)
                     }
-                    .shadow(radius: Float64(14), color: Color(0x222F6BFF))
-                    .margin(top: 0, bottom: 10)
+                    .padding(22)
+                    .width(92.percent)
+                    .backgroundColor(UI_COLOR_PRIMARY)
+                    .borderRadius(24)
+                    .shadow(radius: Float64(18), color: Color(0x242F6BFF))
+                    .margin(top: 24, bottom: 16)
 
-                    Text(this.currentUserName)
-                        .fontSize(24)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(UI_COLOR_TEXT_MAIN)
+                    Row() {
+                        StatCard(label: "我的发布", value: this.publishedJobCount.toString(), accent: UI_COLOR_PRIMARY)
+                        StatCard(label: "我的报名", value: this.appliedJobCount.toString(), accent: UI_COLOR_ACCENT)
+                    }
+                    .width(92.percent)
+                    .margin(bottom: 10)
+                    Row() {
+                        StatCard(label: "待审核", value: this.pendingReviewCount.toString(), accent: UI_COLOR_WARNING)
+                        StatCard(label: "累计收益", value: "￥" + this.currentUserIncome.toString(), accent: UI_COLOR_DANGER)
+                    }
+                    .width(92.percent)
+                    .margin(bottom: 16)
 
-                    Text("管理你的发布与报名记录")
-                        .fontSize(13)
-                        .fontColor(UI_COLOR_TEXT_WEAK)
-                        .margin(top: 4)
+                    Column() {
+                        ProfileMenuItem(title: "收益统计", subtitle: "累计获得、本月获得和明细", badge: "", onClick: { => this.showIncome = true })
+                        ProfileMenuItem(title: "设置", subtitle: "账号、安全与偏好", badge: "", onClick: { => () })
+                    }
+                    .width(92.percent)
 
-                    Button("切换账号 / 退出登录")
-                        .backgroundColor(UI_COLOR_DANGER)
-                        .fontColor(Color(0xFFFFFFFF))
-                        .borderRadius(UI_RADIUS_PILL)
-                        .margin(top: 10)
-                        .width(85.percent)
-                        .height(42)
+                    Button("退出登录")
+                        .width(92.percent)
+                        .height(44)
+                        .borderRadius(UI_RADIUS_BUTTON)
+                        .backgroundColor(UI_COLOR_DANGER_SOFT)
+                        .fontColor(UI_COLOR_DANGER)
+                        .margin(top: 6, bottom: 110)
                         .onClick({ _: ClickEvent =>
                             this.service.logout()
                             this.onLogout()
                         })
-
-                    Column() {
-                        Row() {
-                            Text("赚取兼职总收入")
-                                .fontSize(15)
-                                .fontColor(UI_COLOR_TEXT_SECONDARY)
-                            Blank()
-                            Text("累计")
-                                .fontSize(12)
-                                .fontColor(UI_COLOR_TEXT_WEAK)
-                        }
-                        .width(100.percent)
-
-                        Text("￥${this.currentUserIncome}")
-                            .fontSize(34)
-                            .fontColor(UI_COLOR_WARNING)
-                            .fontWeight(FontWeight.Bold)
-                            .margin(top: 14)
-
-                        Row() {
-                            Blank()
-                            Text("查看已报名的需求 >")
-                                .fontSize(14)
-                                .fontColor(UI_COLOR_PRIMARY)
-                        }
-                        .width(100.percent)
-                        .margin(top: 5)
-                    }
-                    .padding(22)
-                    .margin(top: 16)
-                    .width(85.percent)
-                    .backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(UI_RADIUS_CARD)
-                    .shadow(radius: Float64(12), color: Color(0x14000000))
-                    .opacity(this.incomeCardOpacity)
-                    .onClick({ _: ClickEvent => this.openAppliedDemands() })
-
-                    Column() {
-                        Row() {
-                            Text("我发布的需求")
-                                .fontSize(15)
-                                .fontColor(UI_COLOR_TEXT_SECONDARY)
-                            Blank()
-                            Text("管理 >")
-                                .fontSize(14)
-                                .fontColor(UI_COLOR_PRIMARY)
-                        }
-                        .width(100.percent)
-
-                        Text("${this.publishedJobCount} 个")
-                            .fontSize(30)
-                            .fontColor(Color(0xFF8C00))
-                            .fontWeight(FontWeight.Bold)
-                            .margin(top: 10)
-
-                        Row() {
-                            Text(if (this.pendingReviewCount > 0) { "待审核 " + this.pendingReviewCount.toString() + " 个" } else { "暂无待审核" })
-                                .fontSize(13)
-                                .fontColor(if (this.pendingReviewCount > 0) { UI_COLOR_WARNING } else { UI_COLOR_TEXT_WEAK })
-                        }
-                        .padding(top: 6, bottom: 6, left: 10, right: 10)
-                        .backgroundColor(if (this.pendingReviewCount > 0) { Color(0xFFFFF6E8) } else { UI_COLOR_SURFACE_SOFT })
-                        .borderRadius(UI_RADIUS_PILL)
-                        .margin(top: 10)
-                    }
-                    .padding(22)
-                    .margin(top: 20)
-                    .width(85.percent)
-                    .backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(UI_RADIUS_CARD)
-                    .shadow(radius: Float64(12), color: Color(0x14000000))
-                    .opacity(this.publishCardOpacity)
-                    .onClick({ _: ClickEvent => this.openMyDemands() })
-
-                    Blank()
                 }
                 .width(100.percent)
-                .padding(top: 0)
-                .padding(bottom: 14)
+                .alignItems(HorizontalAlign.Center)
             }
             .width(100.percent)
             .height(100.percent)
             .backgroundColor(UI_COLOR_PAGE_BG)
         }
+    }
+}
+
+@Component
+class ProfileMenuItem {
+    var title: String
+    var subtitle: String
+    var badge: String
+    var onClick: () -> Unit
+
+    func build() {
+        Row() {
+            Column() {
+                Text(this.title)
+                    .fontSize(UI_FONT_SIZE_BODY)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                Text(this.subtitle)
+                    .fontSize(UI_FONT_SIZE_CAPTION)
+                    .fontColor(UI_COLOR_TEXT_WEAK)
+                    .margin(top: 4)
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+            if (this.badge.size > 0) {
+                Column() {
+                    StatusTag(status: TaskStatus.reviewing, text: this.badge)
+                }
+                    .margin(right: 10)
+            }
+            Text(">")
+                .fontSize(18)
+                .fontColor(UI_COLOR_TEXT_WEAK)
+        }
+        .width(100.percent)
+        .padding(top: 15, bottom: 15, left: 16, right: 16)
+        .backgroundColor(UI_COLOR_CARD_BG)
+        .borderRadius(UI_RADIUS_CARD_SMALL)
+        .margin(bottom: 10)
+        .onClick({ _: ClickEvent => this.onClick() })
     }
 }

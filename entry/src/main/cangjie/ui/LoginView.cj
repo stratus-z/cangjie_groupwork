@@ -1,6 +1,3 @@
-/**
- * Created on 2026/5/2
- */
 package ohos_app_cangjie_entry.ui
 
 import ohos.base.*
@@ -16,8 +13,7 @@ public class LoginView {
     @State var isRegisterMode: Bool = false
     @State var message: String = ""
     @State var isError: Bool = false
-    
-    // 接受传入的服务和用来通知父组件重新渲染的回调
+
     var service: JobService
     var onLoginSuccess: () -> Unit
 
@@ -25,28 +21,37 @@ public class LoginView {
         Column() {
             Blank().height(6.percent)
 
-            Stack() {
-                Circle(width: Float64(72), height: Float64(72))
-                    .fill(UI_COLOR_PRIMARY)
-                Text("CJ")
-                    .fontSize(24)
+            Column() {
+                Stack() {
+                    Circle(width: Float64(74), height: Float64(74))
+                        .fill(UI_COLOR_PRIMARY)
+                    Text("集")
+                        .fontSize(26)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(Color(0xFFFFFFFF))
+                }
+                .shadow(radius: Float64(16), color: Color(0x22306BFF))
+                .margin(bottom: 16)
+
+                Text("校园集市")
+                    .fontSize(32)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor(Color(0xFFFFFFFF))
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                Text(if (isRegisterMode) { "创建账号后即可发布和报名校园任务" } else { "登录后发现靠谱任务，管理你的报名和收益" })
+                    .fontSize(UI_FONT_SIZE_HINT)
+                    .fontColor(UI_COLOR_TEXT_WEAK)
+                    .margin(top: 6, bottom: 22)
             }
-            .shadow(radius: Float64(16), color: Color(0x22306BFF))
-            .margin(bottom: 16)
-
-            Text(if (isRegisterMode) { "创建你的账号" } else { "欢迎回来" })
-                .fontSize(30)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(UI_COLOR_TEXT_MAIN)
-
-            Text(if (isRegisterMode) { "注册后即可发布和报名兼职需求" } else { "登录后查看校园集市和个人中心" })
-                .fontSize(13)
-                .fontColor(UI_COLOR_TEXT_WEAK)
-                .margin(top: 6, bottom: 20)
+            .width(100.percent)
 
             Column() {
+                Text(if (isRegisterMode) { "创建账号" } else { "欢迎回来" })
+                    .fontSize(UI_FONT_SIZE_TITLE)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(UI_COLOR_TEXT_MAIN)
+                    .width(100.percent)
+                    .margin(bottom: 16)
+
                 CommonTextInput(
                     label: "用户名",
                     textValue: this.username,
@@ -69,48 +74,47 @@ public class LoginView {
                     .height(46)
                     .backgroundColor(UI_COLOR_PRIMARY)
                     .fontColor(Color(0xFFFFFFFF))
-                    .borderRadius(UI_RADIUS_PILL)
+                    .borderRadius(UI_RADIUS_BUTTON)
                     .fontWeight(FontWeight.Medium)
                     .onClick({ _: ClickEvent =>
-                        if (username.size == 0 || password.size == 0) {
+                        if (this.username.trimAscii().size == 0 || this.password.trimAscii().size == 0) {
                             this.message = "用户名和密码不能为空"
                             this.isError = true
                             return
                         }
                         this.message = ""
-                        if (isRegisterMode) {
-                            service.registerUser(username, password, { success: Bool =>
+                        if (this.isRegisterMode) {
+                            this.service.registerUser(this.username.trimAscii(), this.password, { success: Bool =>
                                 if (success) {
                                     this.isRegisterMode = false
                                     this.isError = false
                                     this.message = "注册成功，请登录"
                                 } else {
                                     this.isError = true
-                                    this.message = service.getLastError()
+                                    this.message = this.service.getLastError()
                                 }
                             })
                         } else {
-                            service.login(username, password, { success: Bool =>
+                            this.service.login(this.username.trimAscii(), this.password, { success: Bool =>
                                 if (success) {
                                     this.isError = false
                                     this.message = ""
                                     this.onLoginSuccess()
                                 } else {
                                     this.isError = true
-                                    this.message = service.getLastError()
+                                    this.message = this.service.getLastError()
                                 }
                             })
                         }
                     })
 
                 Row() {
-                    Text(if (isRegisterMode) { "已有账号？" } else { "没有账号？" })
+                    Text(if (isRegisterMode) { "已有账号？" } else { "还没有账号？" })
                         .fontColor(UI_COLOR_TEXT_WEAK)
-                        .fontSize(13)
-
+                        .fontSize(UI_FONT_SIZE_HINT)
                     Text(if (isRegisterMode) { "去登录" } else { "去注册" })
                         .fontColor(UI_COLOR_PRIMARY)
-                        .fontSize(13)
+                        .fontSize(UI_FONT_SIZE_HINT)
                         .fontWeight(FontWeight.Medium)
                         .margin(left: 4)
                         .onClick({ _: ClickEvent =>
@@ -123,7 +127,7 @@ public class LoginView {
                 .margin(top: 16)
             }
             .width(86.percent)
-            .padding(top: 20, bottom: 20, left: 18, right: 18)
+            .padding(top: 22, bottom: 22, left: 18, right: 18)
             .backgroundColor(UI_COLOR_CARD_BG)
             .borderRadius(UI_RADIUS_CARD)
             .shadow(radius: Float64(16), color: Color(0x12000000))

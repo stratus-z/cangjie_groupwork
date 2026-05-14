@@ -176,6 +176,30 @@ public class JobService {
         }
     }
 
+    private func optionalString(json: JsonObject, field: String, fallback: String): String {
+        match (json.get(field)) {
+            case Some(v) => return v.asString().getValue()
+            case None => return fallback
+        }
+    }
+
+    private func inferTaskType(title: String, desc: String): String {
+        let text = title + " " + desc
+        if (text.indexOf("跑腿").isSome() || text.indexOf("代取").isSome() || text.indexOf("取件").isSome()) {
+            return TaskType.errand
+        }
+        if (text.indexOf("辅导").isSome() || text.indexOf("家教").isSome() || text.indexOf("作业").isSome()) {
+            return TaskType.tutor
+        }
+        if (text.indexOf("活动").isSome() || text.indexOf("志愿").isSome() || text.indexOf("协助").isSome()) {
+            return TaskType.activity
+        }
+        if (text.indexOf("二手").isSome() || text.indexOf("转让").isSome()) {
+            return TaskType.secondHand
+        }
+        return TaskType.partTime
+    }
+
     private func handleResult(res: String, errorMsg: String, onResult: (Bool) -> Unit): Unit {
         if (res != "error" && this.getBackendMessage(res).size == 0) {
             onResult(true)
@@ -286,16 +310,28 @@ public class JobService {
                                 case Some(v) => v.asString().getValue()
                                 case None => ""
                             }
+                            let title = jobObj["title"].asString().getValue()
+                            let desc = jobObj["desc"].asString().getValue()
+                            let taskType = this.optionalString(jobObj, "taskType", this.inferTaskType(title, desc))
+                            let deadline = this.optionalString(jobObj, "deadline", workingTime)
+                            let remark = this.optionalString(jobObj, "remark", "")
+                            let createdAt = this.optionalString(jobObj, "createdAt", "今天")
+                            let status = this.optionalString(jobObj, "status", TaskStatus.recruiting)
                             let j = Job(
                                 jobObj["id"].asInt().getValue(),
-                                jobObj["title"].asString().getValue(),
+                                title,
                                 jobObj["salary"].asInt().getValue(),
-                                jobObj["desc"].asString().getValue(),
+                                desc,
                                 jobObj["publisherName"].asString().getValue(),
                                 contactInfo: contact,
                                 location: location,
                                 workingTime: workingTime,
-                                totalQuota: jobObj["totalQuota"].asInt().getValue()
+                                totalQuota: jobObj["totalQuota"].asInt().getValue(),
+                                taskType: taskType,
+                                deadline: deadline,
+                                remark: remark,
+                                createdAt: createdAt,
+                                status: status
                             )
                             match (jobObj.get("recruited")) {
                                 case Some(v) => j.recruited = v.asInt().getValue()
@@ -309,10 +345,14 @@ public class JobService {
                                         match (appsJson.get(appIndex)) {
                                             case Some(appItem) =>
                                                 let appObj = appItem.asObject()
+                                                let applyMessage = this.optionalString(appObj, "applyMessage", "")
+                                                let appliedAt = this.optionalString(appObj, "appliedAt", "刚刚")
                                                 j.applications.add(Application(
                                                     appObj["name"].asString().getValue(),
                                                     appObj["contactInfo"].asString().getValue(),
-                                                    appObj["status"].asString().getValue()
+                                                    status: appObj["status"].asString().getValue(),
+                                                    applyMessage: applyMessage,
+                                                    appliedAt: appliedAt
                                                 ))
                                                 appIndex++
                                             case None => break
@@ -370,18 +410,39 @@ public class JobService {
     }
 
     public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64, onResult: (Bool) -> Unit): Unit {
+        this.publishTask(title, TaskType.partTime, salary, desc, contactInfo, location, workingTime, workingTime, totalQuota, "", onResult)
+    }
+
+    public func publishTask(
+        title: String,
+        taskType: String,
+        salary: Int64,
+        desc: String,
+        contactInfo: String,
+        location: String,
+        workingTime: String,
+        deadline: String,
+        totalQuota: Int64,
+        remark: String,
+        onResult: (Bool) -> Unit
+    ): Unit {
         this.clearError()
         if (!this.checkAuth(onResult)) { return }
         let name = this.currentUser.getOrThrow().name
         let reqBody = JsonObject()
         reqBody.put("title", JsonString(title))
+        reqBody.put("taskType", JsonString(taskType))
         reqBody.put("salary", JsonInt(salary))
         reqBody.put("desc", JsonString(desc))
         reqBody.put("name", JsonString(name))
         reqBody.put("contactInfo", JsonString(contactInfo))
         reqBody.put("location", JsonString(location))
         reqBody.put("workingTime", JsonString(workingTime))
+        reqBody.put("deadline", JsonString(deadline))
         reqBody.put("totalQuota", JsonInt(totalQuota))
+        reqBody.put("remark", JsonString(remark))
+        reqBody.put("createdAt", JsonString("今天"))
+        reqBody.put("status", JsonString(TaskStatus.recruiting))
         this.postJsonAsync("/api/publishJob", reqBody.toString(), true, { res =>
             this.handleResult(res, "发布失败：请检查输入后重试", onResult)
         })
@@ -402,3 +463,8 @@ public class JobService {
         return this.currentUser.getOrThrow()
     }
 }
+
+public type TaskService = JobService
+public type ApplicationService = JobService
+public type UserService = JobService
+public type IncomeService = JobService

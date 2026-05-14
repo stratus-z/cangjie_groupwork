@@ -39,6 +39,13 @@ func requireInt(json: JsonObject, field: String): Int64 {
     }
 }
 
+func optionalStr(json: JsonObject, field: String, fallback: String): String {
+    match (json.get(field)) {
+        case Some(v) => return v.asString().getValue()
+        case None => return fallback
+    }
+}
+
 public func register(body: String): (String, String) {
     var status: String = ""
     let respBody = JsonObject()
@@ -103,12 +110,19 @@ public func getJobs(): (String, String) {
         jobJson.put("contactInfo", JsonString(job.contactInfo))
         jobJson.put("location", JsonString(job.location))
         jobJson.put("workingTime", JsonString(job.workingTime))
+        jobJson.put("taskType", JsonString(job.taskType))
+        jobJson.put("deadline", JsonString(job.deadline))
+        jobJson.put("remark", JsonString(job.remark))
+        jobJson.put("createdAt", JsonString(job.createdAt))
+        jobJson.put("status", JsonString(job.status))
         let appsJson = JsonArray()
         for(app in job.applications) {
             let appJson = JsonObject()
             appJson.put("name",JsonString(app.name))
             appJson.put("contactInfo",JsonString(app.contactInfo))
             appJson.put("status",JsonString(app.status))
+            appJson.put("applyMessage",JsonString(app.applyMessage))
+            appJson.put("appliedAt",JsonString(app.appliedAt))
             appsJson.add(appJson)
         }
         jobJson.put("applications", appsJson)
@@ -221,7 +235,7 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
                             if (app.status == "approved") {
                                 job.recruited -= 1
                             }
-                            job.applications.remove(index .. index + 1)
+                            app.status = "rejected"
                         }
                         break
                     }
@@ -292,6 +306,11 @@ public func publishJob(headers: HashMap<String, String>, body: String): (String,
         let location = requireStr(json, "location")
         let workingTime = requireStr(json, "workingTime")
         let totalQuota = requireInt(json, "totalQuota")
+        let taskType = optionalStr(json, "taskType", "part_time")
+        let deadline = optionalStr(json, "deadline", workingTime)
+        let remark = optionalStr(json, "remark", "")
+        let createdAt = optionalStr(json, "createdAt", "今天")
+        let jobStatus = optionalStr(json, "status", "recruiting")
         if (!users.contains(name)) {
             status = "401 Unauthorized"
             respBody.put("message", JsonString("no such user"))
@@ -302,7 +321,22 @@ public func publishJob(headers: HashMap<String, String>, body: String): (String,
         }
         else{
             status = "200 OK"
-            jobs.add(Job(nextJobId, title, salary, desc, name, contactInfo, location, workingTime, totalQuota))
+            jobs.add(Job(
+                nextJobId,
+                title,
+                salary,
+                desc,
+                name,
+                contactInfo,
+                location,
+                workingTime,
+                totalQuota,
+                taskType: taskType,
+                deadline: deadline,
+                remark: remark,
+                createdAt: createdAt,
+                status: jobStatus
+            ))
             nextJobId += 1
         }
     } catch (e: FieldMissing) {
