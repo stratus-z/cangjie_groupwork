@@ -8,7 +8,6 @@ public class TaskType {
     public static let errand: String = "errand"
     public static let tutor: String = "tutor"
     public static let activity: String = "activity"
-    public static let secondHand: String = "second_hand"
     public static let other: String = "other"
 
     public static func label(value: String): String {
@@ -17,7 +16,6 @@ public class TaskType {
             case "errand" => return "跑腿"
             case "tutor" => return "学习辅导"
             case "activity" => return "活动协助"
-            case "second_hand" => return "二手交易"
             case "other" => return "其他"
             case _ => return "全部"
         }
@@ -62,20 +60,17 @@ public class ApplicationStatus {
 
 public class Application {
     public let name: String
-    public let contactInfo: String
     public var status: String
     public var applyMessage: String
     public var appliedAt: String
 
     public init(
         name: String,
-        contactInfo: String,
         status!: String = ApplicationStatus.pending,
         applyMessage!: String = "",
         appliedAt!: String = "刚刚"
     ) {
         this.name = name
-        this.contactInfo = contactInfo
         this.status = status
         this.applyMessage = applyMessage
         this.appliedAt = appliedAt
@@ -93,8 +88,6 @@ public class Job {
     public let workingTime: String
     public let taskType: String
     public let deadline: String
-    public let remark: String
-    public let createdAt: String
     public var status: String
     public var applications: ArrayList<Application>
     public var totalQuota: Int64
@@ -112,8 +105,6 @@ public class Job {
         totalQuota!: Int64 = 1,
         taskType!: String = TaskType.partTime,
         deadline!: String = "",
-        remark!: String = "",
-        createdAt!: String = "今天",
         status!: String = TaskStatus.recruiting
     ) {
         this.id = id
@@ -126,8 +117,6 @@ public class Job {
         this.workingTime = workingTime
         this.taskType = taskType
         this.deadline = deadline
-        this.remark = remark
-        this.createdAt = createdAt
         this.status = status
         this.applications = ArrayList<Application>()
         this.totalQuota = totalQuota
@@ -135,79 +124,12 @@ public class Job {
     }
 }
 
-public type Task = Job
-
 public class User {
     public var name: String
-    public var password: String
     public var totalIncome: Int64
-    public var school: String
-    public var rating: Float64
 
-    public init(name: String, password!: String = "", school!: String = "星河大学", rating!: Float64 = 4.8) {
+    public init(name: String) {
         this.name = name
-        this.password = password
         this.totalIncome = 0
-        this.school = school
-        this.rating = rating
-    }
-}
-
-public class UserProfile {
-    public let id: String
-    public let name: String
-    public let school: String
-    public let rating: Float64
-
-    public init(id: String, name: String, school: String, rating: Float64) {
-        this.id = id
-        this.name = name
-        this.school = school
-        this.rating = rating
-    }
-}
-
-public class PublisherInfo {
-    public let name: String
-    public let school: String
-    public let rating: Float64
-
-    public init(name: String, school!: String = "校内认证用户", rating!: Float64 = 4.8) {
-        this.name = name
-        this.school = school
-        this.rating = rating
-    }
-}
-
-public class IncomeRecord {
-    public let taskTitle: String
-    public let amount: Int64
-    public let status: String
-    public let settledAt: String
-
-    public init(taskTitle: String, amount: Int64, status: String, settledAt: String) {
-        this.taskTitle = taskTitle
-        this.amount = amount
-        this.status = status
-        this.settledAt = settledAt
-    }
-}
-
-public class IncomeSummary {
-    public let totalEarned: Int64
-    public let monthEarned: Int64
-    public let earnedCount: Int64
-    public let records: ArrayList<IncomeRecord>
-
-    public init(
-        totalEarned: Int64,
-        monthEarned: Int64,
-        earnedCount: Int64,
-        records: ArrayList<IncomeRecord>
-    ) {
-        this.totalEarned = totalEarned
-        this.monthEarned = monthEarned
-        this.earnedCount = earnedCount
-        this.records = records
     }
 }

@@ -7,27 +7,16 @@ import ohos.net.http.*
 import ohos.business_exception.BusinessException
 import ohos.base.launch
 import std.collection.*
-import std.convert.*
 import stdx.encoding.json.*
 import ohos_app_cangjie_entry.models.*
-
-public class RequestState {
-    public var isLoading: Bool = false
-    public var lastError: String = ""
-    public var totalRequests: Int64 = 0
-    public var failedRequests: Int64 = 0
-    public var retryCount: Int64 = 0
-}
 
 public class JobService {
     public var currentUser: Option<User> = None
     public var lastErrorMessage: String = ""
-    public let requestState = RequestState()
     
     // 模拟器访问电脑本地环境，必须用 10.0.2.2；真机请改为局域网 IP
     private let baseUrl = "http://10.0.2.2:8080" 
     private let maxRetryCount: Int64 = 1
-    private var pendingRequestCount: Int64 = 0
     private var authToken: String = ""
     
     public init() {
@@ -37,32 +26,10 @@ public class JobService {
 
     private func clearError() {
         this.lastErrorMessage = ""
-        this.requestState.lastError = ""
     }
 
     public func getLastError(): String {
         return this.lastErrorMessage
-    }
-
-    public func isRequestLoading(): Bool {
-        return this.requestState.isLoading
-    }
-
-    public func getRequestState(): RequestState {
-        return this.requestState
-    }
-
-    private func markRequestStart() {
-        this.pendingRequestCount += 1
-        this.requestState.isLoading = true
-        this.requestState.totalRequests += 1
-    }
-
-    private func markRequestEnd() {
-        if (this.pendingRequestCount > 0) {
-            this.pendingRequestCount -= 1
-        }
-        this.requestState.isLoading = this.pendingRequestCount > 0
     }
 
     private func dispatchToMainThread(callback: () -> Unit): Unit {
@@ -73,58 +40,38 @@ public class JobService {
     // 基础异步网络请求封装
     // ==========================================
     private func requestAsync(path: String, options: HttpRequestOptions, retryLeft: Int64, callback: (String) -> Unit): Unit {
-        this.markRequestStart()
         let httpRequest = createHttp()
         let url = this.baseUrl + path
 
         httpRequest.request(url, options, { err: Option<BusinessException>, data: Option<HttpResponse> =>
             if (err.isNone()) {
                 if (let Some(resp) <- data) {
-                    this.markRequestEnd()
                     this.lastErrorMessage = ""
-                    this.requestState.lastError = ""
                     let resultStr = match (resp.result) {
                         case HttpData.StringData(str) => str
                         case _ => ""
                     }
                     this.dispatchToMainThread({ => callback(resultStr) })
                 } else {
-                    this.markRequestEnd()
                     if (retryLeft > 0) {
-                        this.requestState.retryCount += 1
                         httpRequest.destroy()
                         this.requestAsync(path, options, retryLeft - 1, callback)
                         return
                     }
                     this.lastErrorMessage = "网络请求失败，请稍后重试"
-                    this.requestState.lastError = this.lastErrorMessage
-                    this.requestState.failedRequests += 1
                     this.dispatchToMainThread({ => callback("error") })
                 }
             } else {
-                this.markRequestEnd()
                 if (retryLeft > 0) {
-                    this.requestState.retryCount += 1
                     httpRequest.destroy()
                     this.requestAsync(path, options, retryLeft - 1, callback)
                     return
                 }
                 this.lastErrorMessage = "网络请求失败，请稍后重试"
-                this.requestState.lastError = this.lastErrorMessage
-                this.requestState.failedRequests += 1
                 this.dispatchToMainThread({ => callback("error") })
             }
             httpRequest.destroy()
         })
-    }
-
-    private func postAsync(path: String, bodyStr: String, callback: (String) -> Unit): Unit {
-        let options = HttpRequestOptions(
-            method: RequestMethod.Post,
-            extraData: HttpData.StringData(bodyStr),
-            expectDataType: HttpDataType.StringValue
-        )
-        this.requestAsync(path, options, this.maxRetryCount, callback)
     }
 
     private func postJsonAsync(path: String, bodyStr: String, needAuth: Bool, callback: (String) -> Unit): Unit {
@@ -194,9 +141,6 @@ public class JobService {
         if (text.indexOf("活动").isSome() || text.indexOf("志愿").isSome() || text.indexOf("协助").isSome()) {
             return TaskType.activity
         }
-        if (text.indexOf("二手").isSome() || text.indexOf("转让").isSome()) {
-            return TaskType.secondHand
-        }
         return TaskType.partTime
     }
 
@@ -262,23 +206,13 @@ public class JobService {
         reqBody.put("name", JsonString(name))
         reqBody.put("password", JsonString(password))
         this.postJsonAsync("/api/login", reqBody.toString(), false, { res =>
-            this.parseUserLoginResult(res, User(name, password: password), "登录失败：用户名或密码错误", onResult)
+            this.parseUserLoginResult(res, User(name), "登录失败：用户名或密码错误", onResult)
         })
     }
 
     public func logout(): Unit {
         this.currentUser = None
         this.authToken = ""
-    }
-
-    public func isLoggedIn(): Bool {
-        return this.currentUser.isSome()
-    }
-
-    public func switchUser(name: String, onResult: (Bool) -> Unit): Unit {
-        this.clearError()
-        this.lastErrorMessage = "当前后端不支持免密切换账号，请退出后重新登录"
-        onResult(false)
     }
 
     public func getAllJobs(onResult: (ArrayList<Job>) -> Unit): Unit {
@@ -314,8 +248,6 @@ public class JobService {
                             let desc = jobObj["desc"].asString().getValue()
                             let taskType = this.optionalString(jobObj, "taskType", this.inferTaskType(title, desc))
                             let deadline = this.optionalString(jobObj, "deadline", workingTime)
-                            let remark = this.optionalString(jobObj, "remark", "")
-                            let createdAt = this.optionalString(jobObj, "createdAt", "今天")
                             let status = this.optionalString(jobObj, "status", TaskStatus.recruiting)
                             let j = Job(
                                 jobObj["id"].asInt().getValue(),
@@ -329,8 +261,6 @@ public class JobService {
                                 totalQuota: jobObj["totalQuota"].asInt().getValue(),
                                 taskType: taskType,
                                 deadline: deadline,
-                                remark: remark,
-                                createdAt: createdAt,
                                 status: status
                             )
                             match (jobObj.get("recruited")) {
@@ -349,7 +279,6 @@ public class JobService {
                                                 let appliedAt = this.optionalString(appObj, "appliedAt", "刚刚")
                                                 j.applications.add(Application(
                                                     appObj["name"].asString().getValue(),
-                                                    appObj["contactInfo"].asString().getValue(),
                                                     status: appObj["status"].asString().getValue(),
                                                     applyMessage: applyMessage,
                                                     appliedAt: appliedAt
@@ -409,10 +338,6 @@ public class JobService {
         })
     }
 
-    public func publishJob(title: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, totalQuota: Int64, onResult: (Bool) -> Unit): Unit {
-        this.publishTask(title, TaskType.partTime, salary, desc, contactInfo, location, workingTime, workingTime, totalQuota, "", onResult)
-    }
-
     public func publishTask(
         title: String,
         taskType: String,
@@ -441,7 +366,6 @@ public class JobService {
         reqBody.put("deadline", JsonString(deadline))
         reqBody.put("totalQuota", JsonInt(totalQuota))
         reqBody.put("remark", JsonString(remark))
-        reqBody.put("createdAt", JsonString("今天"))
         reqBody.put("status", JsonString(TaskStatus.recruiting))
         this.postJsonAsync("/api/publishJob", reqBody.toString(), true, { res =>
             this.handleResult(res, "发布失败：请检查输入后重试", onResult)
@@ -458,13 +382,4 @@ public class JobService {
         }
         return ""
     }
-
-    public func getUserInfo(): User {
-        return this.currentUser.getOrThrow()
-    }
 }
-
-public type TaskService = JobService
-public type ApplicationService = JobService
-public type UserService = JobService
-public type IncomeService = JobService

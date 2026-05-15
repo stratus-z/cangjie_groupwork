@@ -23,3 +23,5 @@
 AGENTS.md
 skills-lock.json
 .nvim.lua
+/statics.ps1
+**/.cache
