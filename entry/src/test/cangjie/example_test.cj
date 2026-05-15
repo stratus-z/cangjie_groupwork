@@ -10,8 +10,8 @@ import std.unittest.testmacro.TestCase
 
 @Test
 class TestExample00 {
-    @TestCase
-    func test00(): Unit {
-        unittest()
-    }
+	@TestCase
+	func test00(): Unit {
+		unittest()
+	}
 }
