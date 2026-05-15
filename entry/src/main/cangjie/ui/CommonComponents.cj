@@ -10,19 +10,19 @@ public func statusFontColor(status: String): Color { if (status == TaskStatus.re
 public func readableStatus(status: String): String { if (status == TaskStatus.recruiting || status == TaskStatus.reviewing || status == TaskStatus.inProgress) { return TaskStatus.label(status) }; return ApplicationStatus.label(status) }
 @Component
 public class StatusTag {
-	var status: String
+	@Prop var status: String
 	var text: String = ""
 	func build() { Row() { UiText(text: if (this.text.size > 0) { this.text } else { readableStatus(this.status) }, size: UI_FONT_SIZE_CAPTION, medium: true, color: statusFontColor(this.status)) }.padding(top: 5, bottom: 5, left: 10, right: 10).backgroundColor(statusBgColor(this.status)).borderRadius(UI_RADIUS_PILL) }
 }
 @Component
 public class MoneyText {
-	var amount: Int64
+	@Prop var amount: Int64
 	var size: Int64 = UI_FONT_SIZE_MONEY
 	func build() { UiText(text: "￥" + this.amount.toString(), size: this.size, bold: true, color: UI_COLOR_WARNING) }
 }
 @Component
 public class UiText {
-	var text: String
+	@Prop var text: String
 	var size: Int64 = UI_FONT_SIZE_BODY
 	var color: Color = UI_COLOR_TEXT_MAIN
 	var bold: Bool = false
@@ -36,9 +36,10 @@ public class UiText {
 }
 @Component
 public class StatusMessageView {
-	var message: String
-	var isError: Bool
-	func build() { if (this.message.size > 0) { Row() { UiText(text: this.message, size: UI_FONT_SIZE_HINT, color: if (this.isError) { UI_COLOR_ERROR } else { UI_COLOR_SUCCESS }) }.padding(top: 9, bottom: 9, left: 12, right: 12).backgroundColor(if (this.isError) { UI_COLOR_DANGER_SOFT } else { UI_COLOR_SUCCESS_SOFT }).borderRadius(UI_RADIUS_INPUT).width(92.percent).margin(bottom: 10) } }
+	@Prop var message: String
+	@Prop var isError: Bool
+	var opacityValue: Float64 = Float64(1)
+	func build() { if (this.message.size > 0) { Row() { UiText(text: this.message, size: UI_FONT_SIZE_HINT, medium: true, color: if (this.isError) { UI_COLOR_DANGER } else { UI_COLOR_SUCCESS }) }.padding(top: 9, bottom: 9, left: 12, right: 12).backgroundColor(if (this.isError) { UI_COLOR_DANGER_SOFT } else { UI_COLOR_SUCCESS_SOFT }).borderRadius(UI_RADIUS_INPUT).width(92.percent).margin(bottom: 10).opacity(this.opacityValue) } }
 }
 @Component
 public class SectionCard {
@@ -140,7 +141,7 @@ public class UserBriefCard {
 @Component
 public class StatCard {
 	var label: String
-	var value: String
+	@Prop var value: String
 	var accent: Color = UI_COLOR_PRIMARY
 	func build() { Column() { UiText(text: this.label, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK); UiText(text: this.value, size: 24, bold: true, color: this.accent, top: 8) }.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)) }
 }

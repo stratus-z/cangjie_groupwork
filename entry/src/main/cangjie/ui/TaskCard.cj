@@ -7,8 +7,9 @@ import ohos.arkui.state_macro_manage.*
 import ohos_app_cangjie_entry.models.*
 @Component
 public class TaskCard {
-	var job: Job
+	@Prop var job: Job
 	var currentUserName: String
+	@Prop var refreshTick: Int64
 	var onCardClick: () -> Unit
 	private func actionStatus(): String {
 		if (isPublisher(this.job, this.currentUserName)) {
@@ -42,6 +43,7 @@ public class TaskCard {
 	}
 	func build() {
 		Column() {
+			Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
 			Row() {
 				StatusTag(status: this.actionStatus(), text: this.statusText())
 				Blank()

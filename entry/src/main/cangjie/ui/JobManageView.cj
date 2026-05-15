@@ -3,6 +3,8 @@ import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
 @Component
@@ -13,73 +15,115 @@ public class JobManageView {
 	var onRefresh: () -> Unit
 	@State var message: String = ""
 	@State var isError: Bool = false
+	@State var refreshTick: Int64 = 0
+	@State var messageSeq: Int64 = 0
+	@State var messageOpacity: Float64 = Float64(1)
+	private var messageTimer: Option<Timer> = Option<Timer>.None
+	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit { this.refreshCurrentJob() }
+	private func fadeMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) } }
+	private func clearMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None } }
+	private func showMessage(text: String, error: Bool): Unit {
+		match (this.messageTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		match (this.messageFadeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		if (!error) {
+			this.messageSeq++
+			this.message = ""
+			this.isError = false
+			this.messageOpacity = Float64(1)
+			this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+			return
+		}
+		this.messageSeq++
+		this.message = text
+		this.isError = error
+		this.messageOpacity = Float64(1)
+		if (text.size > 0) {
+			let localSeq = this.messageSeq
+			this.messageFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { => this.fadeMessage(localSeq) }))
+			this.messageTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearMessage(localSeq) }))
+		}
+	}
 	private func refreshCurrentJob() {
 		this.service.getAllJobs({ list =>
 			for (item in list) {
 				if (item.id == this.job.id) {
 					this.job = item
+					this.refreshTick++
 					return
 				}
 			}
 		})
 	}
+	private func syncLocalApplication(appName: String, nextStatus: String): Unit {
+		for (app in this.job.applications) {
+			if (app.name == appName) {
+				if (app.status != ApplicationStatus.approved && nextStatus == ApplicationStatus.approved) { this.job.recruited++ }
+				if (app.status == ApplicationStatus.approved && nextStatus != ApplicationStatus.approved && this.job.recruited > 0) { this.job.recruited-- }
+				app.status = nextStatus
+				this.refreshTick++
+				return
+			}
+		}
+	}
 	private func handleReject(app: Application) {
-		this.message = "正在拒绝 " + app.name + " 的报名..."
-		this.isError = false
 		this.service.decideApplication(this.job.id, app.name, "reject", { ok =>
 			if (ok) {
-				this.message = "已拒绝该报名"
-				this.isError = false
+				this.syncLocalApplication(app.name, ApplicationStatus.rejected)
 				this.onRefresh()
 				this.refreshCurrentJob()
 			} else {
-				this.isError = true
-				this.message = this.service.getLastError()
+				this.showMessage(this.service.getLastError(), true)
 			}
 		})
 	}
 	private func handleApprove(app: Application) {
-		this.message = "正在通过 " + app.name + " 的报名..."
-		this.isError = false
 		this.service.decideApplication(this.job.id, app.name, "approve", { ok =>
 			if (ok) {
-				this.message = "已通过报名，名额已更新"
-				this.isError = false
+				this.syncLocalApplication(app.name, ApplicationStatus.approved)
 				this.onRefresh()
 				this.refreshCurrentJob()
 			} else {
-				this.isError = true
-				this.message = this.service.getLastError()
+				this.showMessage(this.service.getLastError(), true)
 			}
 		})
 	}
 	func build() {
-		Column() {
-			PageHeaderView(title: "报名审核", subtitle: this.job.title, onBack: this.onBack, onRefresh: { => this.refreshCurrentJob() })
-			StatusMessageView(message: this.message, isError: this.isError)
-			Row() {
-				StatCard(label: "待审核", value: countApplications(this.job, ApplicationStatus.pending).toString(), accent: UI_COLOR_WARNING)
-				StatCard(label: "已通过", value: countApplications(this.job, ApplicationStatus.approved).toString(), accent: UI_COLOR_SUCCESS)
-			}.width(92.percent).margin(bottom: 14)
-			List(space: 12) {
-				ForEach(this.job.applications, itemGenerator: { app: Application, idx: Int64 =>
-					ListItem() {
-						ApplicationReviewCard(
-							app: app,
-							onApprove: { => this.handleApprove(app) },
-							onReject: { => this.handleReject(app) }
-						)
-					}
-				})
-				ListItem() { ListSpacer(heightValue: 88) }
-			}.width(92.percent).layoutWeight(1)
-		}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
+		Stack(alignContent: Alignment.Center) {
+			Column() {
+				Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
+				PageHeaderView(title: "报名审核", subtitle: this.job.title, onBack: this.onBack, onRefresh: { => this.refreshCurrentJob() })
+				StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
+				Row() {
+					StatCard(label: "待审核", value: countApplications(this.job, ApplicationStatus.pending).toString(), accent: UI_COLOR_WARNING)
+					StatCard(label: "已通过", value: countApplications(this.job, ApplicationStatus.approved).toString(), accent: UI_COLOR_SUCCESS)
+				}.width(92.percent).margin(bottom: 14)
+				List(space: 12) {
+					ForEach(this.job.applications, itemGenerator: { app: Application, idx: Int64 =>
+						ListItem() {
+							ApplicationReviewCard(
+								app: app,
+								onApprove: { => this.handleApprove(app) },
+								onReject: { => this.handleReject(app) }
+							)
+						}
+					})
+					ListItem() { ListSpacer(heightValue: 88) }
+				}.width(92.percent).layoutWeight(1)
+			}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
+		}.width(100.percent).height(100.percent)
 	}
 }
 @Component
 class ApplicationReviewCard {
-	var app: Application
+	@Prop var app: Application
 	var onApprove: () -> Unit
 	var onReject: () -> Unit
 	func build() {

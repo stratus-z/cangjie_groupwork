@@ -4,6 +4,8 @@ import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
 import std.convert.*
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.models.*
 @Component
 public class PublishView {
@@ -21,8 +23,47 @@ public class PublishView {
 	@State var remark: String = ""
 	@State var errorMsg: String = ""
 	@State var submitting: Bool = false
+	@State var errorSeq: Int64 = 0
+	@State var errorOpacity: Float64 = Float64(1)
+	private var errorTimer: Option<Timer> = Option<Timer>.None
+	private var errorFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit {
 		()
+	}
+	private func fadeErrorMessage(seq: Int64): Unit { if (seq == this.errorSeq) { this.errorOpacity = Float64(0.35) } }
+	private func clearErrorMessage(seq: Int64): Unit { if (seq == this.errorSeq) { this.errorMsg = ""; this.errorOpacity = Float64(1); this.errorTimer = Option<Timer>.None; this.errorFadeTimer = Option<Timer>.None } }
+	private func showErrorMessage(text: String): Unit {
+		match (this.errorTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		match (this.errorFadeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		this.errorSeq++
+		this.errorMsg = text
+		this.errorOpacity = Float64(1)
+		if (text.size > 0) {
+			let localSeq = this.errorSeq
+			this.errorFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { => this.fadeErrorMessage(localSeq) }))
+			this.errorTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearErrorMessage(localSeq) }))
+		}
+	}
+	private func resetErrorMessage(): Unit {
+		match (this.errorTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		match (this.errorFadeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		this.errorSeq++
+		this.errorMsg = ""
+		this.errorOpacity = Float64(1)
+		this.errorTimer = Option<Timer>.None
+		this.errorFadeTimer = Option<Timer>.None
 	}
 	private func isBlank(value: String): Bool {
 		return value.trimAscii().size == 0
@@ -36,24 +77,24 @@ public class PublishView {
 		}
 		if (this.isBlank(this.title) || this.isBlank(this.salaryStr) || this.isBlank(this.contactInfo) ||
 			this.isBlank(this.location) || this.isBlank(this.deadline) || this.isBlank(this.quotaStr)) {
-			this.errorMsg = "请完善标题、酬金、地点、截止时间、人数和联系方式。"
+			this.showErrorMessage("请完善标题、酬金、地点、截止时间、人数和联系方式。")
 			return
 		}
 		if (this.title.size > 40 || this.location.size > 60 || this.contactInfo.size > 40) {
-			this.errorMsg = "标题、地点或联系方式过长，请精简后发布。"
+			this.showErrorMessage("标题、地点或联系方式过长，请精简后发布。")
 			return
 		}
 		if (this.desc.size > 500 || this.remark.size > 160) {
-			this.errorMsg = "描述或备注过长，请保留关键信息。"
+			this.showErrorMessage("描述或备注过长，请保留关键信息。")
 			return
 		}
 		if (this.contactInfo.indexOf(" ").isSome()) {
-			this.errorMsg = "联系方式不能包含空格。"
+			this.showErrorMessage("联系方式不能包含空格。")
 			return
 		}
 		if (this.containsReservedDelimiter(this.title) || this.containsReservedDelimiter(this.desc) ||
 			this.containsReservedDelimiter(this.contactInfo) || this.containsReservedDelimiter(this.location)) {
-			this.errorMsg = "输入不能包含 @@、||、;; 等保留分隔符。"
+			this.showErrorMessage("输入不能包含 @@、||、;; 等保留分隔符。")
 			return
 		}
 		var salary: Int64 = 0
@@ -61,24 +102,24 @@ public class PublishView {
 		try {
 			salary = Int64.parse(this.salaryStr.trimAscii())
 		} catch (e: Exception) {
-			this.errorMsg = "酬金必须是正整数。"
+			this.showErrorMessage("酬金必须是正整数。")
 			return
 		}
 		try {
 			quota = Int64.parse(this.quotaStr.trimAscii())
 		} catch (e: Exception) {
-			this.errorMsg = "人数需求必须是正整数。"
+			this.showErrorMessage("人数需求必须是正整数。")
 			return
 		}
 		if (salary <= 0 || salary > 100000) {
-			this.errorMsg = "酬金范围建议为 1~100000 元。"
+			this.showErrorMessage("酬金范围建议为 1~100000 元。")
 			return
 		}
 		if (quota <= 0 || quota > 9999) {
-			this.errorMsg = "人数需求范围应为 1~9999。"
+			this.showErrorMessage("人数需求范围应为 1~9999。")
 			return
 		}
-		this.errorMsg = ""
+		this.resetErrorMessage()
 		this.submitting = true
 		let timeText = if (this.workingTime.trimAscii().size > 0) { this.workingTime.trimAscii() } else { this.deadline.trimAscii() }
 		this.onPublish(
@@ -95,7 +136,8 @@ public class PublishView {
 		)
 	}
 	func build() {
-		Column() {
+		Stack(alignContent: Alignment.Center) {
+			Column() {
 			Row() {
 				AppButton(text: "取消", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_TEXT_SECONDARY, heightValue: 36, onClick: this.onCancel)
 				Blank()
@@ -105,6 +147,7 @@ public class PublishView {
 				Column() {
 					UiText(text: "发布校园任务", size: UI_FONT_SIZE_HERO, bold: true)
 					UiText(text: "用清晰的信息提高报名质量，发布后可在我的发布中管理审核。", size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 6, bottom: 18)
+					StatusMessageView(message: this.errorMsg, isError: true, opacityValue: this.errorOpacity)
 					Column() {
 						UiText(text: "基础信息", size: UI_FONT_SIZE_SECTION, bold: true, bottom: 14)
 						CommonTextInput(label: "任务标题 *", textValue: this.title, placeholderText: "例如：周五活动签到协助", onTextChange: { value => this.title = value })
@@ -127,12 +170,10 @@ public class PublishView {
 						UiText(text: "备注", size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, bottom: 6)
 						TextArea(placeholder: "可选：如自备物品、集合方式等", text: this.remark).height(76).backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).onChange({ value: String => this.remark = value })
 					}.alignItems(HorizontalAlign.Start).padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).width(100.percent).margin(top: 14)
-					Column() {
-						StatusMessageView(message: this.errorMsg, isError: true)
-					}.margin(top: 14)
 					ListSpacer(heightValue: 100)
 				}.width(92.percent).alignItems(HorizontalAlign.Start)
 			}.layoutWeight(1).width(100.percent)
-		}.padding(top: 16, bottom: 10, left: 0, right: 0).width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
+			}.padding(top: 16, bottom: 10, left: 0, right: 0).width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
+		}.width(100.percent).height(100.percent)
 	}
 }

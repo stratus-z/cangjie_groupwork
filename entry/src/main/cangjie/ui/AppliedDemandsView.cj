@@ -4,6 +4,8 @@ import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
 import std.collection.ArrayList
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
 @Component
@@ -17,10 +19,45 @@ public class AppliedDemandsView {
 	@State var isRefreshing: Bool = false
 	@State var message: String = ""
 	@State var isError: Bool = false
+	@State var refreshTick: Int64 = 0
+	@State var messageSeq: Int64 = 0
+	@State var messageOpacity: Float64 = Float64(1)
+	private var messageTimer: Option<Timer> = Option<Timer>.None
+	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit { this.fetchData() }
 	func onGlobalRefreshChanged(): Unit { this.fetchData() }
-	private func startManualRefresh(): Unit { this.isRefreshing = true; this.isError = false; this.message = "正在刷新..."; this.fetchData() }
-	private func finishRefresh(text: String, error: Bool): Unit { if (this.isRefreshing) { this.isRefreshing = false; this.isError = error; this.message = text } else if (error) { this.isError = true; this.message = text } }
+	private func fadeMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) } }
+	private func clearMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None } }
+	private func showMessage(text: String, error: Bool): Unit {
+		match (this.messageTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		match (this.messageFadeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		if (!error) {
+			this.messageSeq++
+			this.message = ""
+			this.isError = false
+			this.messageOpacity = Float64(1)
+			this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+			return
+		}
+		this.messageSeq++
+		this.message = text
+		this.isError = error
+		this.messageOpacity = Float64(1)
+		if (text.size > 0) {
+			let localSeq = this.messageSeq
+			this.messageFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { => this.fadeMessage(localSeq) }))
+			this.messageTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearMessage(localSeq) }))
+		}
+	}
+	private func startManualRefresh(): Unit { this.isRefreshing = true; this.fetchData() }
+	private func finishRefresh(text: String, error: Bool): Unit { if (this.isRefreshing) { this.isRefreshing = false; if (error) { this.showMessage(text, true) } } else if (error) { this.showMessage(text, true) } }
 	private func applyFilter(): Unit {
 		let filtered = ArrayList<Job>()
 		let userName = this.service.getCurrentUserName()
@@ -43,6 +80,7 @@ public class AppliedDemandsView {
 			}
 			this.appliedJobs = filteredJobs
 			this.applyFilter()
+			this.refreshTick++
 			if (this.selectedJob.isSome()) {
 				let selectedId = this.selectedJob.getOrThrow().id
 				for (job in filteredJobs) {
@@ -55,14 +93,15 @@ public class AppliedDemandsView {
 			if (list.size == 0 && this.service.getLastError().size > 0) {
 				this.finishRefresh(this.service.getLastError(), true)
 			} else if (this.isRefreshing) {
-				this.finishRefresh("刷新完成，已同步报名状态", false)
+				this.finishRefresh("", false)
 			} else {
 				this.isRefreshing = false
 			}
 		})
 	}
 	func build() {
-		Column() {
+		Stack(alignContent: Alignment.Center) {
+			Column() {
 			if (this.selectedJob.isSome()) {
 				JobDetailView(
 					job: this.selectedJob.getOrThrow(),
@@ -81,7 +120,7 @@ public class AppliedDemandsView {
 						}
 					)
 				}.width(92.percent).margin(bottom: 10)
-				StatusMessageView(message: this.message, isError: this.isError)
+				StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 				Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 					Column() {
 						if (this.visibleJobs.size == 0) {
@@ -93,6 +132,7 @@ public class AppliedDemandsView {
 										AppliedTaskRecord(
 											job: job,
 											currentUserName: this.service.getCurrentUserName(),
+											refreshTick: this.refreshTick,
 											onOpen: { => this.selectedJob = Some(job) }
 										)
 									}
@@ -105,13 +145,15 @@ public class AppliedDemandsView {
 					this.startManualRefresh()
 				}).width(100.percent).layoutWeight(1)
 			}
-		}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
+			}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
+		}.width(100.percent).height(100.percent)
 	}
 }
 @Component
 class AppliedTaskRecord {
-	var job: Job
+	@Prop var job: Job
 	var currentUserName: String
+	@Prop var refreshTick: Int64
 	var onOpen: () -> Unit
 	private func applyStatus(): String {
 		return applicationStatusOf(this.job, this.currentUserName)
@@ -124,6 +166,7 @@ class AppliedTaskRecord {
 	}
 	func build() {
 		Column() {
+			Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
 			Row() {
 				Column() {
 					UiText(text: this.job.title, size: 18, bold: true, lines: 2)

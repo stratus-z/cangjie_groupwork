@@ -6,7 +6,7 @@ import ohos.arkui.state_macro_manage.*
 import ohos_app_cangjie_entry.models.*
 @Component
 public class JobDetailView {
-	var job: Job
+	@Prop var job: Job
 	var currentUserName: String
 	var onBack: () -> Unit
 	var onApply: (Int64, String, String) -> Unit
