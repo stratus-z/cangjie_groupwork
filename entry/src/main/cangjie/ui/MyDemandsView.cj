@@ -4,8 +4,6 @@ import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
 import std.collection.ArrayList
-import std.sync.*
-import std.time.*
 import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
 @Component
@@ -22,44 +20,10 @@ public class MyDemandsView {
     @State var isRefreshing: Bool = false
     @State var message: String = ""
     @State var isError: Bool = false
-    private var livePollSeq: Int64 = 0
-    protected override func aboutToAppear(): Unit {
-        this.fetchData()
-        this.startLivePolling()
-    }
-    protected override func aboutToDisappear(): Unit {
-        this.livePollSeq++
-    }
-    private func startLivePolling() {
-        this.livePollSeq++
-        this.pollLive(this.livePollSeq)
-    }
-    private func pollLive(seq: Int64): Unit {
-        if (seq != this.livePollSeq) {
-            return
-        }
-        this.fetchData()
-        Timer.once(Duration.millisecond * 2200, { => this.pollLive(seq) })
-    }
-    func onGlobalRefreshChanged(): Unit {
-        this.fetchData()
-    }
-    private func startManualRefresh(): Unit {
-        this.isRefreshing = true
-        this.isError = false
-        this.message = "正在刷新..."
-        this.fetchData()
-    }
-    private func finishRefresh(text: String, error: Bool): Unit {
-        if (this.isRefreshing) {
-            this.isRefreshing = false
-            this.isError = error
-            this.message = text
-        } else if (error) {
-            this.isError = true
-            this.message = text
-        }
-    }
+    protected override func aboutToAppear(): Unit { this.fetchData() }
+    func onGlobalRefreshChanged(): Unit { this.fetchData() }
+    private func startManualRefresh(): Unit { this.isRefreshing = true; this.isError = false; this.message = "正在刷新..."; this.fetchData() }
+    private func finishRefresh(text: String, error: Bool): Unit { if (this.isRefreshing) { this.isRefreshing = false; this.isError = error; this.message = text } else if (error) { this.isError = true; this.message = text } }
     private func applyFilter(): Unit {
         let filtered = ArrayList<Job>()
         for (job in this.myJobs) {

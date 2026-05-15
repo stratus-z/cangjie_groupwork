@@ -4,8 +4,6 @@ import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
 import std.collection.ArrayList
-import std.sync.*
-import std.time.*
 import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
 @Component
@@ -19,44 +17,10 @@ public class AppliedDemandsView {
     @State var isRefreshing: Bool = false
     @State var message: String = ""
     @State var isError: Bool = false
-    private var livePollSeq: Int64 = 0
-    protected override func aboutToAppear(): Unit {
-        this.fetchData()
-        this.startLivePolling()
-    }
-    protected override func aboutToDisappear(): Unit {
-        this.livePollSeq++
-    }
-    private func startLivePolling() {
-        this.livePollSeq++
-        this.pollLive(this.livePollSeq)
-    }
-    private func pollLive(seq: Int64): Unit {
-        if (seq != this.livePollSeq) {
-            return
-        }
-        this.fetchData()
-        Timer.once(Duration.millisecond * 2200, { => this.pollLive(seq) })
-    }
-    func onGlobalRefreshChanged(): Unit {
-        this.fetchData()
-    }
-    private func startManualRefresh(): Unit {
-        this.isRefreshing = true
-        this.isError = false
-        this.message = "正在刷新..."
-        this.fetchData()
-    }
-    private func finishRefresh(text: String, error: Bool): Unit {
-        if (this.isRefreshing) {
-            this.isRefreshing = false
-            this.isError = error
-            this.message = text
-        } else if (error) {
-            this.isError = true
-            this.message = text
-        }
-    }
+    protected override func aboutToAppear(): Unit { this.fetchData() }
+    func onGlobalRefreshChanged(): Unit { this.fetchData() }
+    private func startManualRefresh(): Unit { this.isRefreshing = true; this.isError = false; this.message = "正在刷新..."; this.fetchData() }
+    private func finishRefresh(text: String, error: Bool): Unit { if (this.isRefreshing) { this.isRefreshing = false; this.isError = error; this.message = text } else if (error) { this.isError = true; this.message = text } }
     private func applyFilter(): Unit {
         let filtered = ArrayList<Job>()
         let userName = this.service.getCurrentUserName()
@@ -154,7 +118,6 @@ class AppliedTaskRecord {
     var currentUserName: String
     var onOpen: () -> Unit
     var onCancel: () -> Unit
-    @State var opacityValue: Float64 = 1.0
     private func applyStatus(): String {
         return applicationStatusOf(this.job, this.currentUserName)
     }
@@ -163,17 +126,6 @@ class AppliedTaskRecord {
             case Some(app) => return app.appliedAt
             case None => return "刚刚"
         }
-    }
-    private func pressOpen(): Unit {
-        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
-            this.opacityValue = 0.76
-        })
-        Timer.once(Duration.millisecond * 100, { =>
-            this.getUIContext().animateTo(AnimateParam(duration: 170, curve: Curve.EaseOut), { =>
-                this.opacityValue = 1.0
-            })
-        })
-        this.onOpen()
     }
     func build() {
         Column() {
@@ -187,9 +139,9 @@ class AppliedTaskRecord {
             Row() {
                 StatusTag(status: this.applyStatus())
                 Blank()
-                AppButton(text: "详情", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, marginRight: 8, onClick: { => this.pressOpen() })
+                AppButton(text: "详情", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, marginRight: 8, onClick: this.onOpen)
                 AppButton(text: "取消", bg: if (canCancelApplication(this.applyStatus())) { UI_COLOR_DANGER_SOFT } else { Color(0xFFF0F2F6) }, fg: if (canCancelApplication(this.applyStatus())) { UI_COLOR_DANGER } else { UI_COLOR_TEXT_WEAK }, enabled: canCancelApplication(this.applyStatus()), onClick: this.onCancel)
             }.width(100.percent).margin(top: 14)
-        }.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10), color: Color(0x0E000000)).opacity(this.opacityValue).width(100.percent)
+        }.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
     }
 }

@@ -3,8 +3,6 @@ import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
-import std.sync.*
-import std.time.*
 import ohos_app_cangjie_entry.models.*
 import ohos_app_cangjie_entry.service.JobService
 @Component
@@ -15,25 +13,7 @@ public class JobManageView {
     var onRefresh: () -> Unit
     @State var message: String = ""
     @State var isError: Bool = false
-    @State var actionOpacity: Float64 = 1.0
-    private var livePollSeq: Int64 = 0
-    protected override func aboutToAppear(): Unit {
-        this.startLivePolling()
-    }
-    protected override func aboutToDisappear(): Unit {
-        this.livePollSeq++
-    }
-    private func startLivePolling(): Unit {
-        this.livePollSeq++
-        this.pollLive(this.livePollSeq)
-    }
-    private func pollLive(seq: Int64): Unit {
-        if (seq != this.livePollSeq) {
-            return
-        }
-        this.refreshCurrentJob()
-        Timer.once(Duration.millisecond * 1800, { => this.pollLive(seq) })
-    }
+    protected override func aboutToAppear(): Unit { this.refreshCurrentJob() }
     private func refreshCurrentJob() {
         this.service.getAllJobs({ list =>
             for (item in list) {
@@ -44,18 +24,7 @@ public class JobManageView {
             }
         })
     }
-    private func pulse(): Unit {
-        this.getUIContext().animateTo(AnimateParam(duration: 90, curve: Curve.EaseIn), { =>
-            this.actionOpacity = 0.72
-        })
-        Timer.once(Duration.millisecond * 110, { =>
-            this.getUIContext().animateTo(AnimateParam(duration: 180, curve: Curve.EaseOut), { =>
-                this.actionOpacity = 1.0
-            })
-        })
-    }
     private func handleReject(app: Application) {
-        this.pulse()
         this.message = "正在拒绝 " + app.name + " 的报名..."
         this.isError = false
         this.service.decideApplication(this.job.id, app.name, "reject", { ok =>
@@ -71,7 +40,6 @@ public class JobManageView {
         })
     }
     private func handleApprove(app: Application) {
-        this.pulse()
         this.message = "正在通过 " + app.name + " 的报名..."
         this.isError = false
         this.service.decideApplication(this.job.id, app.name, "approve", { ok =>
@@ -99,7 +67,6 @@ public class JobManageView {
                     ListItem() {
                         ApplicationReviewCard(
                             app: app,
-                            opacityValue: this.actionOpacity,
                             onApprove: { => this.handleApprove(app) },
                             onReject: { => this.handleReject(app) }
                         )
@@ -113,7 +80,6 @@ public class JobManageView {
 @Component
 class ApplicationReviewCard {
     var app: Application
-    var opacityValue: Float64
     var onApprove: () -> Unit
     var onReject: () -> Unit
     func build() {
@@ -128,8 +94,8 @@ class ApplicationReviewCard {
                 StatusTag(status: this.app.status)
                 Blank()
                 if (this.app.status == ApplicationStatus.pending) {
-                    AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, marginRight: 8, opacityValue: this.opacityValue, onClick: this.onReject)
-                    AppButton(text: "通过", bg: UI_COLOR_ACCENT, opacityValue: this.opacityValue, onClick: this.onApprove)
+                    AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, marginRight: 8, onClick: this.onReject)
+                    AppButton(text: "通过", bg: UI_COLOR_ACCENT, onClick: this.onApprove)
                 }
             }.width(100.percent).margin(top: 14)
         }.alignItems(HorizontalAlign.Start).width(100.percent).padding(16).backgroundColor(if (this.app.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT } else { UI_COLOR_CARD_BG }).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0D000000))

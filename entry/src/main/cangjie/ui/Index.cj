@@ -24,75 +24,17 @@ class MainIndex {
     @State var jobsSnapshot: String = ""
     @State var myApplicationSnapshot: String = ""
     @State var showPublishComposer: Bool = false
-    private func pushRealtimeNotice(message: String): Unit {
-        if (message.size == 0) {
-            return
-        }
-        this.noticeSeq++
-        let localSeq = this.noticeSeq
-        this.noticeTicks = 2
-        this.realtimeNotice = message
-        Timer.once(Duration.millisecond * 2200, { =>
-            if (localSeq == this.noticeSeq) {
-                this.realtimeNotice = ""
-                this.noticeTicks = 0
-            }
-        })
-    }
-    private func switchTab(index: Int64): Unit {
-        this.showPublishComposer = false
-        this.realtimeNotice = ""
-        this.noticeTicks = 0
-        if (index == 2) {
-            this.applicationUpdateBadgeCount = 0
-        }
-        this.currentIndex = index
-        this.globalRefreshCounter++
-    }
-    private func openPublishComposer(): Unit {
-        this.realtimeNotice = ""
-        this.noticeTicks = 0
-        this.showPublishComposer = true
-    }
-    private func finishPublishSuccess(): Unit {
-        this.realtimeNotice = ""
-        this.noticeTicks = 0
-        this.showPublishComposer = false
-        this.currentIndex = 1
-        this.notifyGlobalRefresh()
-    }
-    private func tickNotice(): Unit {
-        if (this.realtimeNotice.size == 0) {
-            this.noticeTicks = 0
-            return
-        }
-        if (this.noticeTicks <= 0) {
-            this.realtimeNotice = ""
-            return
-        }
-        this.noticeTicks--
-    }
-    private func notifyGlobalRefresh(): Unit {
-        this.globalRefreshCounter++
-        this.refreshRemoteState()
-    }
+    private func clearNotice(): Unit { this.realtimeNotice = ""; this.noticeTicks = 0 }
+    private func pushRealtimeNotice(message: String): Unit { if (message.size == 0) { return }; this.noticeSeq++; let localSeq = this.noticeSeq; this.noticeTicks = 2; this.realtimeNotice = message; Timer.once(Duration.millisecond * 2200, { => if (localSeq == this.noticeSeq) { this.clearNotice() } }) }
+    private func switchTab(index: Int64): Unit { this.showPublishComposer = false; this.clearNotice(); if (index == 2) { this.applicationUpdateBadgeCount = 0 }; this.currentIndex = index; this.globalRefreshCounter++ }
+    private func openPublishComposer(): Unit { this.clearNotice(); this.showPublishComposer = true }
+    private func finishPublishSuccess(): Unit { this.clearNotice(); this.showPublishComposer = false; this.currentIndex = 1; this.notifyGlobalRefresh() }
+    private func tickNotice(): Unit { if (this.realtimeNotice.size == 0) { this.noticeTicks = 0; return }; if (this.noticeTicks <= 0) { this.realtimeNotice = ""; return }; this.noticeTicks-- }
+    private func notifyGlobalRefresh(): Unit { this.globalRefreshCounter++; this.refreshRemoteState() }
     private func refreshRemoteState(): Unit {
-        if (!this.isLogged) {
-            this.pendingApplicationCount = 0
-            this.applicationUpdateBadgeCount = 0
-            this.jobsSnapshot = ""
-            this.myApplicationSnapshot = ""
-            this.realtimeNotice = ""
-            this.noticeTicks = 0
-            return
-        }
+        if (!this.isLogged) { this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0; this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice(); return }
         let userName = this.backendService.getCurrentUserName()
-        if (userName.size == 0) {
-            this.pendingApplicationCount = 0
-            this.jobsSnapshot = ""
-            this.myApplicationSnapshot = ""
-            return
-        }
+        if (userName.size == 0) { this.pendingApplicationCount = 0; this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; return }
         this.backendService.getAllJobs({ list: ArrayList<Job> =>
             var didPushNotice = false
             var count = 0
@@ -100,60 +42,28 @@ class MainIndex {
             var mySnapshot = ""
             for (job in list) {
                 snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
-                if (isPublisher(job, userName)) {
-                    count += countApplications(job, ApplicationStatus.pending)
-                }
+                if (isPublisher(job, userName)) { count += countApplications(job, ApplicationStatus.pending) }
                 for (app in job.applications) {
                     snapshot += app.name + "-" + app.status + ";"
-                    if (app.name == userName) {
-                        mySnapshot += job.id.toString() + ":" + app.status + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + "|"
-                    }
+                    if (app.name == userName) { mySnapshot += job.id.toString() + ":" + app.status + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + "|" }
                 }
                 snapshot += "|"
             }
-            if (snapshot != this.jobsSnapshot) {
-                this.globalRefreshCounter++
-            }
-            if (count > this.pendingApplicationCount) {
-                this.pushRealtimeNotice("有新的报名等待审核")
-                didPushNotice = true
-            }
-            if (this.myApplicationSnapshot.size > 0 && mySnapshot != this.myApplicationSnapshot) {
-                this.pushRealtimeNotice("你的报名状态有更新")
-                didPushNotice = true
-                if (this.currentIndex != 2) {
-                    this.applicationUpdateBadgeCount = 1
-                }
-            }
+            if (snapshot != this.jobsSnapshot) { this.globalRefreshCounter++ }
+            if (count > this.pendingApplicationCount) { this.pushRealtimeNotice("有新的报名等待审核"); didPushNotice = true }
+            if (this.myApplicationSnapshot.size > 0 && mySnapshot != this.myApplicationSnapshot) { this.pushRealtimeNotice("你的报名状态有更新"); didPushNotice = true; if (this.currentIndex != 2) { this.applicationUpdateBadgeCount = 1 } }
             this.jobsSnapshot = snapshot
             this.myApplicationSnapshot = mySnapshot
             this.pendingApplicationCount = count
-            if (!didPushNotice) {
-                this.tickNotice()
-            }
+            if (!didPushNotice) { this.tickNotice() }
         })
     }
-    private func startApplicationPolling(): Unit {
-        this.applicationPollSeq++
-        this.pollApplications(this.applicationPollSeq)
-    }
-    private func pollApplications(seq: Int64): Unit {
-        if (seq != this.applicationPollSeq || !this.isLogged) {
-            return
-        }
-        this.refreshRemoteState()
-        Timer.once(Duration.millisecond * 1800, { =>
-            this.pollApplications(seq)
-        })
-    }
+    private func startApplicationPolling(): Unit { this.applicationPollSeq++; this.pollApplications(this.applicationPollSeq) }
+    private func pollApplications(seq: Int64): Unit { if (seq != this.applicationPollSeq || !this.isLogged) { return }; this.refreshRemoteState(); Timer.once(Duration.millisecond * 1800, { => this.pollApplications(seq) }) }
     func build() {
         if (!this.isLogged) {
             LoginView(service: this.backendService, onLoginSuccess: { =>
-                this.isLogged = true
-                this.currentIndex = 0
-                this.showPublishComposer = false
-                this.refreshRemoteState()
-                this.startApplicationPolling()
+                this.isLogged = true; this.currentIndex = 0; this.showPublishComposer = false; this.refreshRemoteState(); this.startApplicationPolling()
             })
         } else {
             Stack(alignContent: Alignment.Bottom) {
@@ -194,16 +104,7 @@ class MainIndex {
                                 service: this.backendService,
                                 globalRefreshCounter: this.globalRefreshCounter,
                                 onLogout: { =>
-                                    this.isLogged = false
-                                    this.currentIndex = 0
-                                    this.showPublishComposer = false
-                                    this.pendingApplicationCount = 0
-                                    this.applicationUpdateBadgeCount = 0
-                                    this.jobsSnapshot = ""
-                                    this.myApplicationSnapshot = ""
-                                    this.realtimeNotice = ""
-                                    this.noticeTicks = 0
-                                    this.applicationPollSeq++
+                                    this.isLogged = false; this.currentIndex = 0; this.showPublishComposer = false; this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0; this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice(); this.applicationPollSeq++
                                 }
                             )
                         }
@@ -224,8 +125,7 @@ class MainIndex {
                     Column() {
                         StatusMessageView(message: this.realtimeNotice, isError: false)
                     }.width(100.percent).alignItems(HorizontalAlign.Center).margin(bottom: if (this.showPublishComposer) { 12 } else { 78 }).onClick({ _: ClickEvent =>
-                        this.realtimeNotice = ""
-                        this.noticeTicks = 0
+                        this.clearNotice()
                     })
                 }
             }.width(100.percent).height(100.percent)
