@@ -41,7 +41,13 @@ public class LoginView {
 					onTextChange: { val => this.password = val }
 				)
 				StatusMessageView(message: this.message, isError: this.isError)
-				AppButton(text: if (isRegisterMode) { "注册并继续" } else { "登录" }, bg: UI_COLOR_PRIMARY, heightValue: 46, radius: UI_RADIUS_BUTTON, percentWidth: 100, onClick: { =>
+				Button(if (this.isRegisterMode) { "注册并继续" } else { "登录" })
+					.height(46)
+					.width(100.percent)
+					.borderRadius(UI_RADIUS_BUTTON)
+					.backgroundColor(UI_COLOR_PRIMARY)
+					.fontColor(Color(0xFFFFFFFF))
+					.onClick({ _: ClickEvent =>
 						if (this.username.trimAscii().size == 0 || this.password.trimAscii().size == 0) {
 							this.message = "用户名和密码不能为空"
 							this.isError = true

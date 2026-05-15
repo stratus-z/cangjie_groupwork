@@ -8,9 +8,9 @@ import ohos_app_cangjie_entry.models.*
 
 @Component
 public class JobRefreshList {
-	var jobs: ArrayList<Job>
+	@Prop var jobs: ArrayList<Job>
 	var currentUserName: String
-	var isRefreshing: Bool
+	@Prop var isRefreshing: Bool
 	var emptyText: String
 	var manageMode: Bool = false
 	var bottomPadding: Int64 = 0

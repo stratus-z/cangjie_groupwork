@@ -155,8 +155,8 @@ public class ActionBar {
 }
 @Component
 public class AppButton {
-	var text: String
-	var bg: Color
+	@Prop var text: String
+	@Prop var bg: Color
 	var fg: Color = Color(0xFFFFFFFF)
 	var heightValue: Int64 = 34
 	var radius: Int64 = UI_RADIUS_PILL
