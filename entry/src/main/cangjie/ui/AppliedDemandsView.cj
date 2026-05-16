@@ -20,20 +20,14 @@ public class AppliedDemandsView {
 	@State var refreshTick: Int64 = 0
 	@State var messageOpacity: Float64 = Float64(1)
 	private var messageController: TimedMessageController = TimedMessageController()
-	protected override func aboutToAppear(): Unit {
-		this.fetchData()
-	}
-	func onGlobalRefreshChanged(): Unit {
-		this.fetchData()
-	}
+	protected override func aboutToAppear(): Unit { this.fetchData() }
+	func onGlobalRefreshChanged(): Unit { this.fetchData() }
 	private func showMessage(text: String, error: Bool): Unit {
-		this.messageController.show(text, error, { value: String, isErrorValue: Bool, opacityValue: Float64 =>
-			this.message = value; this.isError = isErrorValue; this.messageOpacity = opacityValue
+		this.messageController.show(text, error, { t: String, e: Bool, o: Float64 =>
+			this.message = t; this.isError = e; this.messageOpacity = o
 		})
 	}
-	private func startManualRefresh(): Unit {
-		this.isRefreshing = true; this.fetchData()
-	}
+	private func startManualRefresh(): Unit { this.isRefreshing = true; this.fetchData() }
 	private func finishRefresh(text: String, error: Bool): Unit {
 		if (this.isRefreshing) { this.isRefreshing = false }
 		if (error) { this.showMessage(text, true) }
@@ -65,13 +59,9 @@ public class AppliedDemandsView {
 			} else {
 				PageHero(title: "我的报名", subtitle: "查看报名记录和审核进度", tagStatus: ApplicationStatus.pending, tagText: "报名记录")
 				Column() {
-					ApplicationStatusFilterBar(
-						selectedStatus: this.selectedStatus,
-						onStatusChange: { value =>
-							this.selectedStatus = value
-							this.applyFilter()
-						}
-					)
+					ChipFilterBar(labels: applicationStatusChipLabels(), values: applicationStatusChipValues(),
+						selectedValue: this.selectedStatus,
+						onValueChange: { value => this.selectedStatus = value; this.applyFilter() })
 				}.width(92.percent).margin(bottom: 10)
 				StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 				Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
@@ -79,7 +69,7 @@ public class AppliedDemandsView {
 						if (this.visibleJobs.size == 0) {
 							EmptyStateView(text: "你报名过的任务会按审核状态显示在这里。")
 						} else {
-							List(space: 14) {
+							List(space: UI_GAP_LIST) {
 								ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
 									ListItem() {
 										AppliedTaskRecord(
@@ -106,31 +96,23 @@ class AppliedTaskRecord {
 	var currentUserName: String
 	@Prop var refreshTick: Int64
 	var onOpen: () -> Unit
-	private func applyStatus(): String {
-		return applicationStatusOf(this.job, this.currentUserName)
-	}
-	private func appliedAtText(): String {
-		match (findApplication(this.job, this.currentUserName)) {
-			case Some(app) => return app.appliedAt
-			case None => return "刚刚"
-		}
-	}
 	func build() {
 		Column() {
-			Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
+			HiddenRefreshKey(token: this.refreshTick.toString())
 			Row() {
 				Column() {
 					UiText(text: this.job.title, size: 18, bold: true, lines: 2)
-					UiText(text: "报名时间 " + this.appliedAtText(), size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_TEXT_WEAK, top: 5)
+					UiText(text: "报名时间 " + appliedAtOf(this.job, this.currentUserName),
+						size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_TEXT_WEAK, top: 5)
 				}.alignItems(HorizontalAlign.Start).layoutWeight(1)
 				MoneyText(amount: this.job.salary, size: 24)
 			}.width(100.percent)
 			Row() {
-				StatusTag(status: this.applyStatus())
+				StatusTag(status: applicationStatusOf(this.job, this.currentUserName))
 				Blank()
 				AppButton(text: "详情", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, onClick: this.onOpen)
 			}.width(100.percent).margin(top: 14)
-		}.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
-		.shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
+		}.padding(UI_PADDING_CARD).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
+		.shadow(radius: UI_SHADOW_CARD_RADIUS, color: Color(0x0E000000)).width(100.percent)
 	}
 }

@@ -23,20 +23,14 @@ public class MyDemandsView {
 	@State var refreshTick: Int64 = 0
 	@State var messageOpacity: Float64 = Float64(1)
 	private var messageController: TimedMessageController = TimedMessageController()
-	protected override func aboutToAppear(): Unit {
-		this.fetchData()
-	}
-	func onGlobalRefreshChanged(): Unit {
-		this.fetchData()
-	}
+	protected override func aboutToAppear(): Unit { this.fetchData() }
+	func onGlobalRefreshChanged(): Unit { this.fetchData() }
 	private func showMessage(text: String, error: Bool): Unit {
-		this.messageController.show(text, error, { value: String, isErrorValue: Bool, opacityValue: Float64 =>
-			this.message = value; this.isError = isErrorValue; this.messageOpacity = opacityValue
+		this.messageController.show(text, error, { t: String, e: Bool, o: Float64 =>
+			this.message = t; this.isError = e; this.messageOpacity = o
 		})
 	}
-	private func startManualRefresh(): Unit {
-		this.isRefreshing = true; this.fetchData()
-	}
+	private func startManualRefresh(): Unit { this.isRefreshing = true; this.fetchData() }
 	private func finishRefresh(text: String, error: Bool): Unit {
 		if (this.isRefreshing) { this.isRefreshing = false }
 		if (error) { this.showMessage(text, true) }
@@ -62,12 +56,8 @@ public class MyDemandsView {
 		let jobId = this.deletingJobId
 		this.showDeleteDialog = false
 		this.service.removeJob(jobId, { success =>
-			if (success) {
-				this.fetchData()
-				this.onGlobalRefresh()
-			} else {
-				this.showMessage(this.service.getLastError(), true)
-			}
+			if (success) { this.fetchData(); this.onGlobalRefresh() }
+			else { this.showMessage(this.service.getLastError(), true) }
 		})
 	}
 	func build() {
@@ -82,19 +72,18 @@ public class MyDemandsView {
 				} else {
 					PageHero(title: "我的发布", subtitle: "管理任务与报名审核", tagStatus: TaskStatus.reviewing, tagText: "发布者")
 					Column() {
-						StatusFilterBar(
-							selectedStatus: this.selectedStatus,
-							onStatusChange: { value => this.selectedStatus = value; this.applyFilter() }
-						)
+						ChipFilterBar(labels: publishStatusChipLabels(), values: publishStatusChipValues(),
+							selectedValue: this.selectedStatus,
+							onValueChange: { value => this.selectedStatus = value; this.applyFilter() })
 					}.width(92.percent)
 					StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 					Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 						Column() {
-							Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
+							HiddenRefreshKey(token: this.refreshTick.toString())
 							if (this.visibleJobs.size == 0) {
 								EmptyStateView(text: "这里会展示你发布过的任务，以及待审核报名。")
 							} else {
-								List(space: 14) {
+								List(space: UI_GAP_LIST) {
 									ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
 										ListItem() { Column() {
 											TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),

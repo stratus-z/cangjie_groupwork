@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 将文件前导的空格按每4个空格替换为一个制表符的工具。
-用法示例：
-  python scripts/convert_indent.py entry/src/main/cangjie/ui/AppliedDemandsView.cj
-  python scripts/convert_indent.py entry/src/main/cangjie/ui -r --ext .cj
+用法：
+在项目根目录里面，运行：
+  python scripts/convert_indent.py **/*.cj
 
 特性：
 - 支持单文件或目录（可递归）
