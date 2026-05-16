@@ -1,7 +1,5 @@
 package job_backend.models
-
 import std.collection.*
-
 public class User {
 	public var name: String
 	public var password: String
@@ -12,7 +10,6 @@ public class User {
 		this.password = password
 	}
 }
-
 public class Application {
 	public let name: String
 	public let contactInfo: String
@@ -28,7 +25,6 @@ public class Application {
 		this.appliedAt = appliedAt
 	}
 }
-
 public class Job {
 	public let id: Int64
 	public let title: String
@@ -46,7 +42,6 @@ public class Job {
 	public var applications: ArrayList<Application>
 	public var totalQuota: Int64
 	public var recruited: Int64
-
 	public init(
 		id: Int64,
 		title: String,

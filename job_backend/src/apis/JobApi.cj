@@ -1,12 +1,10 @@
 package job_backend.apis
-
 import job_backend.data.*
 import job_backend.models.*
 import std.collection.*
 import std.random.*
 import stdx.encoding.json.*
 import stdx.encoding.hex.*
-
 func getToken(headers: HashMap<String, String>): (String, String) {
 	if (headers.contains("Authorization")) {
 		let parts = headers["Authorization"].split(" ")
@@ -17,39 +15,33 @@ func getToken(headers: HashMap<String, String>): (String, String) {
 	}
 	return ("", "header 'Authorization' not founded")
 }
-
 class FieldMissing <: Exception {
 	let field: String
 	init(field: String) {
 		this.field = field
 	}
 }
-
 func requireStr(json: JsonObject, field: String): String {
 	match (json.get(field)) {
 		case Some(v) => v.asString().getValue()
 		case None => throw FieldMissing(field)
 	}
 }
-
 func requireInt(json: JsonObject, field: String): Int64 {
 	match (json.get(field)) {
 		case Some(v) => v.asInt().getValue()
 		case None => throw FieldMissing(field)
 	}
 }
-
 func optionalStr(json: JsonObject, field: String, fallback: String): String {
 	match (json.get(field)) {
 		case Some(v) => return v.asString().getValue()
 		case None => return fallback
 	}
 }
-
 func putMessage(respBody: JsonObject, message: String): Unit {
 	respBody.put("message", JsonString(message))
 }
-
 func tokenOrError(headers: HashMap<String, String>, respBody: JsonObject): (String, Bool) {
 	let (token, message) = getToken(headers)
 	if (token == "") {
@@ -58,7 +50,6 @@ func tokenOrError(headers: HashMap<String, String>, respBody: JsonObject): (Stri
 	}
 	return (token, true)
 }
-
 public func register(body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -81,7 +72,6 @@ public func register(body: String): (String, String) {
 	}
 	return (status, respBody.toString())
 }
-
 public func login(body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -108,7 +98,6 @@ public func login(body: String): (String, String) {
 	}
 	return (status, respBody.toString())
 }
-
 public func currentUser(headers: HashMap<String, String>): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -126,7 +115,6 @@ public func currentUser(headers: HashMap<String, String>): (String, String) {
 	putMessage(respBody, "you can't do this")
 	return (status, respBody.toString())
 }
-
 public func getJobs(): (String, String) {
 	let respBody = JsonObject()
 	let jobsJson = JsonArray()
@@ -163,7 +151,6 @@ public func getJobs(): (String, String) {
 	respBody.put("jobs",jobsJson)
 	return ("200 OK", respBody.toString())
 }
-
 public func apply(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -211,7 +198,6 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
 	}
 	return (status, respBody.toString())
 }
-
 public func decideApplication(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -278,7 +264,6 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 	}
 	return (status, respBody.toString())
 }
-
 public func removeJob(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -306,7 +291,6 @@ public func removeJob(headers: HashMap<String, String>, body: String): (String, 
 	}
 	return (status, respBody.toString())
 }
-
 public func publishJob(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()

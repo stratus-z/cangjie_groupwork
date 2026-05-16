@@ -1,4 +1,4 @@
-package ohos_app_cangjie_entry.ui
+﻿package ohos_app_cangjie_entry.ui
 import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*

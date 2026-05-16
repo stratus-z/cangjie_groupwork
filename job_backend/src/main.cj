@@ -1,5 +1,4 @@
 package job_backend
-
 import job_backend.apis.*
 import job_backend.data.*
 import job_backend.models.*
@@ -7,9 +6,7 @@ import std.collection.*
 import std.io.*
 import std.sync.*
 import stdx.net.http.*
-
 public let mtx = Mutex()
-
 func readToEnd(input: InputStream): Array<Byte> {
 	let buf = Array<Byte>(1024, repeat: 0)
 	let result = ArrayList<Byte>()
@@ -20,11 +17,9 @@ func readToEnd(input: InputStream): Array<Byte> {
 	}
 	return result.toArray()
 }
-
 func bodyOf(ctx: HttpContext): String {
 	return String.fromUtf8(readToEnd(ctx.request.body))
 }
-
 func headersOf(ctx: HttpContext): HashMap<String, String> {
 	let headers = HashMap<String, String>()
 	for ((name, values) in ctx.request.headers) {
@@ -38,7 +33,6 @@ func headersOf(ctx: HttpContext): HashMap<String, String> {
 	}
 	return headers
 }
-
 func statusCode(status: String): UInt16 {
 	if (status.startsWith("200")) { return 200 }
 	if (status.startsWith("400")) { return 400 }
@@ -48,7 +42,6 @@ func statusCode(status: String): UInt16 {
 	if (status.startsWith("500")) { return 500 }
 	return 500
 }
-
 func respond(ctx: HttpContext, status: String, body: String): Unit {
 	ctx.responseBuilder
 		.status(statusCode(status))
@@ -56,7 +49,6 @@ func respond(ctx: HttpContext, status: String, body: String): Unit {
 		.header("Content-Type", "text/plain")
 		.body(body)
 }
-
 func handleApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, String>, String) -> (String, String)): Unit {
 	if (ctx.request.method != expectedMethod) {
 		respond(ctx, "404 Not Found", "{\"message\": \"api not found\"}")
@@ -76,15 +68,12 @@ func handleApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, S
 	}
 	respond(ctx, status, respBody)
 }
-
 func handleBodyOnlyApi(ctx: HttpContext, expectedMethod: String, api: (String) -> (String, String)): Unit {
 	handleApi(ctx, expectedMethod, { _: HashMap<String, String>, body: String => api(body) })
 }
-
 func handleHeaderOnlyApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, String>) -> (String, String)): Unit {
 	handleApi(ctx, expectedMethod, { headers: HashMap<String, String>, _: String => api(headers) })
 }
-
 main() {
 	users["admin"] = User("admin", password: "123")
 	tokens["admin"] = "admin-token"
@@ -94,7 +83,6 @@ main() {
 	nextJobId += 1
 	jobs.add(Job(nextJobId, "代码家教", 200, "辅导Cangjie编程", "admin", "13800138002", "线上", "周末", 1))
 	nextJobId += 1
-
 	let server = ServerBuilder()
 		.addr("0.0.0.0")
 		.port(8080)
