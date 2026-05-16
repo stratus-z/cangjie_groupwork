@@ -60,7 +60,18 @@ class MainIndex {
 		return true
 	}
 	private func pushRealtimeNotice(message: String): Unit { if (this.showRealtimeNotice(message)) { () } }
-	private func switchTab(index: Int64): Unit { this.showPublishComposer = false; this.clearNotice(); if (index == 2) { this.applicationUpdateBadgeCount = 0 }; this.currentIndex = index; this.globalRefreshCounter++ }
+	private func switchTab(index: Int64): Unit {
+		this.showPublishComposer = false
+		this.clearNotice()
+		if (index == 2) { this.applicationUpdateBadgeCount = 0 }
+		this.currentIndex = index
+		this.globalRefreshCounter++
+		if (index == 3) {
+			this.backendService.refreshCurrentUser({ ok =>
+				this.globalRefreshCounter++
+			})
+		}
+	}
 	private func openPublishComposer(): Unit { this.clearNotice(); this.showPublishComposer = true }
 	private func finishPublishSuccess(): Unit { this.clearNotice(); this.showPublishComposer = false; this.currentIndex = 1; this.notifyGlobalRefresh() }
 	private func noticeOpacity(): Float64 { return this.noticeOpacityValue }

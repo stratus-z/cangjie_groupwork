@@ -237,12 +237,12 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 				for (index in 0 .. job.applications.size) {
 					let app = job.applications[index]
 					if (app.name == applicantName) {
-						if (decision == "approve") {
-							if (app.status == "approved") {
-								status = "409 Conflict"
-								respBody.put("message", JsonString("already approved"))
-							}
-							else if (job.recruited >= job.totalQuota) {
+						if (app.status != "pending") {
+							status = "409 Conflict"
+							respBody.put("message", JsonString("application already decided"))
+						}
+						else if (decision == "approve") {
+							if (job.recruited >= job.totalQuota) {
 								status = "401 Unauthorized"
 								respBody.put("message", JsonString("no quota left"))
 							}
@@ -253,12 +253,13 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 								users[applicantName].totalIncome += job.salary
 							}
 						}
-						else {
+						else if (decision == "reject") {
 							status = "200 OK"
-							if (app.status == "approved") {
-								job.recruited -= 1
-							}
 							app.status = "rejected"
+						}
+						else {
+							status = "400 Bad Request"
+							respBody.put("message", JsonString("unknown decision"))
 						}
 						break
 					}

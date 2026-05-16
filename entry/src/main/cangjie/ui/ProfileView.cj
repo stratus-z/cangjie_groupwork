@@ -12,7 +12,8 @@ public class ProfileView {
 	@Prop var globalRefreshCounter: Int64
 	var onLogout: () -> Unit
 	@State var currentUserName: String = ""
-	@State var currentUserIncome: Int64 = 0
+	@State var currentUserIncomeText: String = "0"
+	@State var incomeRenderKey: String = "income-0"
 	@State var publishedJobCount: Int64 = 0
 	@State var appliedJobCount: Int64 = 0
 	@State var refreshTick: Int64 = 0
@@ -26,7 +27,8 @@ public class ProfileView {
 		let currentUser = this.service.getCurrentUser()
 		if (currentUser.isNone()) {
 			this.currentUserName = ""
-			this.currentUserIncome = 0
+			this.currentUserIncomeText = "0"
+			this.incomeRenderKey = "income-empty"
 			this.publishedJobCount = 0
 			this.appliedJobCount = 0
 			this.refreshTick++
@@ -35,12 +37,15 @@ public class ProfileView {
 		let user = currentUser.getOrThrow()
 		let userName = user.name
 		this.currentUserName = userName
-		this.currentUserIncome = user.totalIncome
+		this.currentUserIncomeText = user.totalIncome.toString()
+		this.incomeRenderKey = "income-local-" + this.refreshTick.toString()
 		this.service.refreshCurrentUser({ ok =>
 			match (this.service.getCurrentUser()) {
 				case Some(freshUser) =>
-					this.currentUserIncome = freshUser.totalIncome
+					this.currentUserName = freshUser.name
+					this.currentUserIncomeText = freshUser.totalIncome.toString()
 					this.refreshTick++
+					this.incomeRenderKey = "income-remote-" + this.refreshTick.toString()
 				case None => ()
 			}
 		})
@@ -74,12 +79,12 @@ public class ProfileView {
 							}.margin(right: 14)
 							Column() {
 								UiText(text: this.currentUserName, size: 24, bold: true, color: Color(0xFFFFFFFF))
-								UiText(text: "星河大学", size: UI_FONT_SIZE_HINT, color: Color(0xDFFFFFFF), top: 5)
 							}.alignItems(HorizontalAlign.Start)
 							Blank()
 						}.width(100.percent)
 						Row() {
-							UiText(text: "累计收益 ￥" + this.currentUserIncome.toString(), size: UI_FONT_SIZE_BODY, bold: true, color: Color(0xFFFFFFFF))
+							Text(this.incomeRenderKey).height(0).opacity(Float64(0))
+							Text("累计收益 ￥" + this.currentUserIncomeText).fontSize(UI_FONT_SIZE_BODY).fontWeight(FontWeight.Bold).fontColor(Color(0xFFFFFFFF))
 							Blank()
 						}.width(100.percent).margin(top: 18)
 					}.padding(22).width(92.percent).backgroundColor(UI_COLOR_PRIMARY).borderRadius(24).shadow(radius: Float64(18), color: Color(0x242F6BFF)).margin(top: 24, bottom: 16)
