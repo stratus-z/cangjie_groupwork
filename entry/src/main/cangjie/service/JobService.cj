@@ -143,7 +143,7 @@ public class JobService {
 			onResult(true)
 		} catch (e: Exception) {
 			let backendMsg = this.getBackendMessage(res)
-			if (backendMsg.size > 0) {bthis.lastErrorMessage = backendMsg }
+			if (backendMsg.size > 0) { this.lastErrorMessage = backendMsg }
 			else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = errorMsg }
 			onResult(false)
 		}
