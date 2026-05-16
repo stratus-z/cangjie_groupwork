@@ -40,6 +40,21 @@ public func jobsAppliedByUser(list: ArrayList<Job>, userName: String): ArrayList
 	}
 	return result
 }
+public func jobsMatchingPublishStatus(list: ArrayList<Job>, selectedStatus: String): ArrayList<Job> {
+	let result = ArrayList<Job>()
+	for (job in list) {
+		if (selectedStatus == TaskType.all || statusForJob(job) == selectedStatus) { result.add(job) }
+	}
+	return result
+}
+public func jobsMatchingApplicationStatus(list: ArrayList<Job>, selectedStatus: String, userName: String): ArrayList<Job> {
+	let result = ArrayList<Job>()
+	for (job in list) {
+		let status = applicationStatusOf(job, userName)
+		if (selectedStatus == TaskType.all || status == selectedStatus) { result.add(job) }
+	}
+	return result
+}
 public func countUserJobStats(list: ArrayList<Job>, userName: String): (Int64, Int64) {
 	var published: Int64 = 0
 	var applied: Int64 = 0

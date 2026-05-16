@@ -4,6 +4,8 @@ import ohos.arkui.component.*
 import ohos.arkui.component.common.ClickEvent
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
+import std.sync.*
+import std.time.*
 import ohos_app_cangjie_entry.models.*
 public func statusBgColor(status: String): Color {
 	if (status == TaskStatus.recruiting) { return UI_COLOR_PRIMARY_SOFT }
@@ -91,6 +93,45 @@ public class StatusMessageView {
 			)}.padding(top: 9, bottom: 9, left: 12, right: 12).backgroundColor(
 				if (this.isError) { UI_COLOR_DANGER_SOFT } else { UI_COLOR_SUCCESS_SOFT }
 			).borderRadius(UI_RADIUS_INPUT).width(92.percent).margin(bottom: 10).opacity(this.opacityValue)
+		}
+	}
+}
+public class TimedMessageController {
+	private var messageSeq: Int64 = 0
+	private var messageTimer: Option<Timer> = Option<Timer>.None
+	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
+	private func cancelTimers(): Unit {
+		match (this.messageTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		match (this.messageFadeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+	}
+	public func show(text: String, error: Bool, applyState: (String, Bool, Float64) -> Unit): Unit {
+		this.cancelTimers()
+		this.messageSeq++
+		if (!error) {
+			applyState("", false, Float64(1))
+			this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+			return
+		}
+		applyState(text, error, Float64(1))
+		if (text.size > 0) {
+			let localSeq = this.messageSeq
+			this.messageFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { =>
+				if (localSeq == this.messageSeq) { applyState(text, error, Float64(0.35)) }
+			}))
+			this.messageTimer = Some(Timer.once(Duration.millisecond * 10000, { =>
+				if (localSeq == this.messageSeq) {
+					applyState("", false, Float64(1))
+					this.messageTimer = Option<Timer>.None
+					this.messageFadeTimer = Option<Timer>.None
+				}
+			}))
 		}
 	}
 }
