@@ -46,6 +46,19 @@ func optionalStr(json: JsonObject, field: String, fallback: String): String {
 	}
 }
 
+func putMessage(respBody: JsonObject, message: String): Unit {
+	respBody.put("message", JsonString(message))
+}
+
+func tokenOrError(headers: HashMap<String, String>, respBody: JsonObject): (String, Bool) {
+	let (token, message) = getToken(headers)
+	if (token == "") {
+		putMessage(respBody, message)
+		return ("", false)
+	}
+	return (token, true)
+}
+
 public func register(body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
@@ -55,7 +68,7 @@ public func register(body: String): (String, String) {
 		let password = requireStr(json ,"password")
 		if (users.contains(name)) {
 			status = "409 Conflict"
-			respBody.put("message", JsonString("user ${name} already exist"))
+			putMessage(respBody, "user ${name} already exist")
 		}
 		else {
 			users[name] = User(name, password: password)
@@ -64,7 +77,7 @@ public func register(body: String): (String, String) {
 		}
 	} catch (e: FieldMissing) {
 		status = "400 Bad Request"
-		respBody.put("message", JsonString("field '${e.field}' not founded"))
+		putMessage(respBody, "field '${e.field}' not founded")
 	}
 	return (status, respBody.toString())
 }
@@ -78,11 +91,11 @@ public func login(body: String): (String, String) {
 		let password = requireStr(json ,"password")
 		if (!users.contains(name)) {
 			status = "401 Unauthorized"
-			respBody.put("message", JsonString("no such user"))
+			putMessage(respBody, "no such user")
 		}
 		else if(users[name].password != password){
 			status = "401 Unauthorized"
-			respBody.put("message", JsonString("wrong password"))
+			putMessage(respBody, "wrong password")
 		}
 		else{
 			status = "200 OK"
@@ -91,20 +104,16 @@ public func login(body: String): (String, String) {
 		}
 	} catch (e: FieldMissing) {
 		status = "400 Bad Request"
-		respBody.put("message", JsonString("field '${e.field}' not founded"))
+		putMessage(respBody, "field '${e.field}' not founded")
 	}
 	return (status, respBody.toString())
 }
 
-public func currentUser(headers: HashMap<String, String>, body: String): (String, String) {
+public func currentUser(headers: HashMap<String, String>): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
-	let (token, message) = getToken(headers)
-	if (token == "") {
-		status = "400 Bad Request"
-		respBody.put("message", JsonString(message))
-		return (status, respBody.toString())
-	}
+	let (token, hasToken) = tokenOrError(headers, respBody)
+	if (!hasToken) { return ("400 Bad Request", respBody.toString()) }
 	for ((name, savedToken) in tokens) {
 		if (savedToken == token) {
 			status = "200 OK"
@@ -114,12 +123,11 @@ public func currentUser(headers: HashMap<String, String>, body: String): (String
 		}
 	}
 	status = "401 Unauthorized"
-	respBody.put("message", JsonString("you can't do this"))
+	putMessage(respBody, "you can't do this")
 	return (status, respBody.toString())
 }
 
 public func getJobs(): (String, String) {
-	var status: String = "200 OK"
 	let respBody = JsonObject()
 	let jobsJson = JsonArray()
 	for (job in jobs) {
@@ -153,18 +161,14 @@ public func getJobs(): (String, String) {
 		jobsJson.add(jobJson)
 	}
 	respBody.put("jobs",jobsJson)
-	return (status, respBody.toString())
+	return ("200 OK", respBody.toString())
 }
 
 public func apply(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
-	let (token, message) = getToken(headers)
-	if (token == "") {
-		status = "400 Bad Request"
-		respBody.put("message", JsonString(message))
-		return (status, respBody.toString())
-	}
+	let (token, hasToken) = tokenOrError(headers, respBody)
+	if (!hasToken) { return ("400 Bad Request", respBody.toString()) }
 	let json = JsonValue.fromStr(body).asObject()
 	try {
 		let jobId = requireInt(json, "jobId")
@@ -173,7 +177,7 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
 		let applyMessage = optionalStr(json, "applyMessage", "")
 		if (token != tokens[name]) {
 			status = "401 Unauthorized"
-			respBody.put("message", JsonString("you can't do this"))
+			putMessage(respBody, "you can't do this")
 			return (status, respBody.toString())
 		}
 		match (findJob(jobId)) {
@@ -187,11 +191,11 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
 				}
 				if (alreadyApplied) {
 					status = "409 Conflict"
-					respBody.put("message", JsonString("already applied"))
+					putMessage(respBody, "already applied")
 				}
 				else if (job.recruited >= job.totalQuota) {
 					status = "401 Unauthorized"
-					respBody.put("message", JsonString("no quota left"))
+					putMessage(respBody, "no quota left")
 				}
 				else {
 					status = "200 OK"
@@ -199,11 +203,11 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
 				}
 			case None =>
 				status = "401 Unauthorized"
-				respBody.put("message", JsonString("no such job"))
+				putMessage(respBody, "no such job")
 		}
 	} catch (e: FieldMissing) {
 		status = "400 Bad Request"
-		respBody.put("message", JsonString("field '${e.field}' not founded"))
+		putMessage(respBody, "field '${e.field}' not founded")
 	}
 	return (status, respBody.toString())
 }
@@ -211,12 +215,8 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
 public func decideApplication(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
-	let (token, message) = getToken(headers)
-	if (token == "") {
-		status = "400 Bad Request"
-		respBody.put("message", JsonString(message))
-		return (status, respBody.toString())
-	}
+	let (token, hasToken) = tokenOrError(headers, respBody)
+	if (!hasToken) { return ("400 Bad Request", respBody.toString()) }
 	let json = JsonValue.fromStr(body).asObject()
 	try {
 		let jobId = requireInt(json, "jobId")
@@ -224,14 +224,14 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 		let decision = requireStr(json ,"decision")
 		if (!users.contains(applicantName)) {
 			status = "401 Unauthorized"
-			respBody.put("message", JsonString("no such user"))
+			putMessage(respBody, "no such user")
 			return (status, respBody.toString())
 		}
 		match (findJob(jobId)) {
 			case Some(job) =>
 				if (token != tokens[job.publisherName]) {
 					status = "401 Unauthorized"
-					respBody.put("message", JsonString("you can't do this"))
+					putMessage(respBody, "you can't do this")
 					return (status, respBody.toString())
 				}
 				for (index in 0 .. job.applications.size) {
@@ -239,12 +239,12 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 					if (app.name == applicantName) {
 						if (app.status != "pending") {
 							status = "409 Conflict"
-							respBody.put("message", JsonString("application already decided"))
+							putMessage(respBody, "application already decided")
 						}
 						else if (decision == "approve") {
 							if (job.recruited >= job.totalQuota) {
 								status = "401 Unauthorized"
-								respBody.put("message", JsonString("no quota left"))
+								putMessage(respBody, "no quota left")
 							}
 							else {
 								status = "200 OK"
@@ -259,22 +259,22 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 						}
 						else {
 							status = "400 Bad Request"
-							respBody.put("message", JsonString("unknown decision"))
+							putMessage(respBody, "unknown decision")
 						}
 						break
 					}
 				}
 				if (status == "") {
 					status = "401 Unauthorized"
-					respBody.put("message", JsonString("no such applicant"))
+					putMessage(respBody, "no such applicant")
 				}
 			case None =>
 				status = "401 Unauthorized"
-				respBody.put("message", JsonString("no such job"))
+				putMessage(respBody, "no such job")
 		}
 	} catch (e: FieldMissing) {
 		status = "400 Bad Request"
-		respBody.put("message", JsonString("field '${e.field}' not founded"))
+		putMessage(respBody, "field '${e.field}' not founded")
 	}
 	return (status, respBody.toString())
 }
@@ -282,12 +282,8 @@ public func decideApplication(headers: HashMap<String, String>, body: String): (
 public func removeJob(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
-	let (token, message) = getToken(headers)
-	if (token == "") {
-		status = "400 Bad Request"
-		respBody.put("message", JsonString(message))
-		return (status, respBody.toString())
-	}
+	let (token, hasToken) = tokenOrError(headers, respBody)
+	if (!hasToken) { return ("400 Bad Request", respBody.toString()) }
 	let json = JsonValue.fromStr(body).asObject()
 	try {
 		let jobId = requireInt(json, "jobId")
@@ -295,18 +291,18 @@ public func removeJob(headers: HashMap<String, String>, body: String): (String, 
 			case Some(job) =>
 				if (token != tokens[job.publisherName]) {
 					status = "401 Unauthorized"
-					respBody.put("message", JsonString("you can't do this"))
+					putMessage(respBody, "you can't do this")
 					return (status, respBody.toString())
 				}
 				status = "200 OK"
 				removeJob(jobId)
 			case None =>
 				status = "401 Unauthorized"
-				respBody.put("message", JsonString("no such job"))
+				putMessage(respBody, "no such job")
 		}
 	} catch (e: FieldMissing) {
 		status = "400 Bad Request"
-		respBody.put("message", JsonString("field '${e.field}' not founded"))
+		putMessage(respBody, "field '${e.field}' not founded")
 	}
 	return (status, respBody.toString())
 }
@@ -314,12 +310,8 @@ public func removeJob(headers: HashMap<String, String>, body: String): (String, 
 public func publishJob(headers: HashMap<String, String>, body: String): (String, String) {
 	var status: String = ""
 	let respBody = JsonObject()
-	let (token, message) = getToken(headers)
-	if (token == "") {
-		status = "400 Bad Request"
-		respBody.put("message", JsonString(message))
-		return (status, respBody.toString())
-	}
+	let (token, hasToken) = tokenOrError(headers, respBody)
+	if (!hasToken) { return ("400 Bad Request", respBody.toString()) }
 	let json = JsonValue.fromStr(body).asObject()
 	try {
 		let title = requireStr(json, "title")
@@ -337,11 +329,11 @@ public func publishJob(headers: HashMap<String, String>, body: String): (String,
 		let jobStatus = optionalStr(json, "status", "recruiting")
 		if (!users.contains(name)) {
 			status = "401 Unauthorized"
-			respBody.put("message", JsonString("no such user"))
+			putMessage(respBody, "no such user")
 		}
 		else if (token != tokens[name]) {
 			status = "401 Unauthorized"
-			respBody.put("message", JsonString("you can't do this"))
+			putMessage(respBody, "you can't do this")
 		}
 		else{
 			status = "200 OK"
@@ -365,7 +357,7 @@ public func publishJob(headers: HashMap<String, String>, body: String): (String,
 		}
 	} catch (e: FieldMissing) {
 		status = "400 Bad Request"
-		respBody.put("message", JsonString("field '${e.field}' not founded"))
+		putMessage(respBody, "field '${e.field}' not founded")
 	}
 	return (status, respBody.toString())
 }

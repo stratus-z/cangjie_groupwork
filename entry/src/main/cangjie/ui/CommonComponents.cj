@@ -139,13 +139,6 @@ public class UserBriefCard {
 	func build() { Row() { Stack() { Circle(width: Float64(46), height: Float64(46)).fill(UI_COLOR_PRIMARY); UiText(text: "校", size: 18, bold: true, color: Color(0xFFFFFFFF)) }.margin(right: 12); Column() { UiText(text: this.name, size: UI_FONT_SIZE_BODY, bold: true); UiText(text: this.subtitle, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 3) }.alignItems(HorizontalAlign.Start); Blank() }.width(100.percent) }
 }
 @Component
-public class StatCard {
-	var label: String
-	@Prop var value: String
-	var accent: Color = UI_COLOR_PRIMARY
-	func build() { Column() { UiText(text: this.label, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK); UiText(text: this.value, size: 24, bold: true, color: this.accent, top: 8) }.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)) }
-}
-@Component
 public class ActionBar {
 	var primaryText: String
 	var secondaryText: String = ""

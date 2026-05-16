@@ -71,25 +71,11 @@ public class AppliedDemandsView {
 	}
 	private func fetchData() {
 		this.service.getAllJobs({ list: ArrayList<Job> =>
-			let filteredJobs = ArrayList<Job>()
-			let userName = this.service.getCurrentUserName()
-			for (job in list) {
-				if (findApplication(job, userName).isSome()) {
-					filteredJobs.add(job)
-				}
-			}
+			let filteredJobs = jobsAppliedByUser(list, this.service.getCurrentUserName())
 			this.appliedJobs = filteredJobs
 			this.applyFilter()
 			this.refreshTick++
-			if (this.selectedJob.isSome()) {
-				let selectedId = this.selectedJob.getOrThrow().id
-				for (job in filteredJobs) {
-					if (job.id == selectedId) {
-						this.selectedJob = Some(job)
-						break
-					}
-				}
-			}
+			this.selectedJob = refreshSelectedJob(this.selectedJob, filteredJobs)
 			if (list.size == 0 && this.service.getLastError().size > 0) {
 				this.finishRefresh(this.service.getLastError(), true)
 			} else if (this.isRefreshing) {

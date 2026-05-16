@@ -81,6 +81,10 @@ func handleBodyOnlyApi(ctx: HttpContext, expectedMethod: String, api: (String) -
 	handleApi(ctx, expectedMethod, { _: HashMap<String, String>, body: String => api(body) })
 }
 
+func handleHeaderOnlyApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, String>) -> (String, String)): Unit {
+	handleApi(ctx, expectedMethod, { headers: HashMap<String, String>, _: String => api(headers) })
+}
+
 main() {
 	users["admin"] = User("admin", password: "123")
 	tokens["admin"] = "admin-token"
@@ -98,7 +102,7 @@ main() {
 
 	server.distributor.register("/api/register", { ctx => handleBodyOnlyApi(ctx, "POST", register) })
 	server.distributor.register("/api/login", { ctx => handleBodyOnlyApi(ctx, "POST", login) })
-	server.distributor.register("/api/currentUser", { ctx => handleApi(ctx, "GET", currentUser) })
+	server.distributor.register("/api/currentUser", { ctx => handleHeaderOnlyApi(ctx, "GET", currentUser) })
 	server.distributor.register("/api/getJobs", { ctx =>
 		if (ctx.request.method == "GET") {
 			let (status, respBody) = getJobs()

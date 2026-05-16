@@ -22,8 +22,6 @@ public class JobManageView {
 	@State var reviewStatuses: ArrayList<String> = ArrayList<String>()
 	@State var reviewMessages: ArrayList<String> = ArrayList<String>()
 	@State var reviewAppliedTimes: ArrayList<String> = ArrayList<String>()
-	@State var pendingReviewCount: Int64 = 0
-	@State var approvedReviewCount: Int64 = 0
 	@State var pendingReviewText: String = "0"
 	@State var approvedReviewText: String = "0"
 	@State var statRenderKey: String = "stat-0"
@@ -65,6 +63,29 @@ public class JobManageView {
 			this.messageTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearMessage(localSeq) }))
 		}
 	}
+	private func reviewKey(index: Int64, name: String, status: String): String {
+		return index.toString() + ":" + name + ":" + status + ":" + this.refreshTick.toString()
+	}
+	private func applyReviewSnapshot(
+		keys: ArrayList<String>,
+		names: ArrayList<String>,
+		contacts: ArrayList<String>,
+		statuses: ArrayList<String>,
+		messages: ArrayList<String>,
+		appliedTimes: ArrayList<String>,
+		pendingCount: Int64,
+		approvedCount: Int64
+	): Unit {
+		this.reviewKeys = keys
+		this.reviewNames = names
+		this.reviewContacts = contacts
+		this.reviewStatuses = statuses
+		this.reviewMessages = messages
+		this.reviewAppliedTimes = appliedTimes
+		this.pendingReviewText = pendingCount.toString()
+		this.approvedReviewText = approvedCount.toString()
+		this.statRenderKey = "stat-" + this.refreshTick.toString()
+	}
 	private func syncStateFromJob(job: Job): Unit {
 		this.refreshTick++
 		let keys = ArrayList<String>()
@@ -77,7 +98,7 @@ public class JobManageView {
 		var approvedCount: Int64 = 0
 		var index: Int64 = 0
 		for (app in job.applications) {
-			keys.add(index.toString() + ":" + app.name + ":" + app.status + ":" + this.refreshTick.toString())
+			keys.add(this.reviewKey(index, app.name, app.status))
 			names.add(app.name)
 			contacts.add(app.contactInfo)
 			statuses.add(app.status)
@@ -87,17 +108,7 @@ public class JobManageView {
 			if (app.status == ApplicationStatus.approved) { approvedCount++ }
 			index++
 		}
-		this.reviewKeys = keys
-		this.reviewNames = names
-		this.reviewContacts = contacts
-		this.reviewStatuses = statuses
-		this.reviewMessages = messages
-		this.reviewAppliedTimes = appliedTimes
-		this.pendingReviewCount = pendingCount
-		this.approvedReviewCount = approvedCount
-		this.pendingReviewText = pendingCount.toString()
-		this.approvedReviewText = approvedCount.toString()
-		this.statRenderKey = "stat-" + this.refreshTick.toString()
+		this.applyReviewSnapshot(keys, names, contacts, statuses, messages, appliedTimes, pendingCount, approvedCount)
 	}
 	private func valueAt(values: ArrayList<String>, index: Int64): String {
 		if (index >= 0 && index < values.size) { return values[index] }
@@ -122,7 +133,7 @@ public class JobManageView {
 		while (index < this.reviewNames.size) {
 			let name = this.reviewNameAt(index)
 			let status = if (name == appName) { nextStatus } else { this.reviewStatusAt(index) }
-			keys.add(index.toString() + ":" + name + ":" + status + ":" + this.refreshTick.toString())
+			keys.add(this.reviewKey(index, name, status))
 			names.add(name)
 			contacts.add(this.reviewContactAt(index))
 			statuses.add(status)
@@ -132,17 +143,7 @@ public class JobManageView {
 			if (status == ApplicationStatus.approved) { approvedCount++ }
 			index++
 		}
-		this.reviewKeys = keys
-		this.reviewNames = names
-		this.reviewContacts = contacts
-		this.reviewStatuses = statuses
-		this.reviewMessages = messages
-		this.reviewAppliedTimes = appliedTimes
-		this.pendingReviewCount = pendingCount
-		this.approvedReviewCount = approvedCount
-		this.pendingReviewText = pendingCount.toString()
-		this.approvedReviewText = approvedCount.toString()
-		this.statRenderKey = "stat-" + this.refreshTick.toString()
+		this.applyReviewSnapshot(keys, names, contacts, statuses, messages, appliedTimes, pendingCount, approvedCount)
 	}
 	private func startManualRefresh(): Unit {
 		this.isRefreshing = true

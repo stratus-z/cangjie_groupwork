@@ -86,15 +86,7 @@ public class MarketView {
 			this.jobs = list
 			this.applyFilter()
 			this.refreshTick++
-			if (this.selectedJob.isSome()) {
-				let selectedId = this.selectedJob.getOrThrow().id
-				for (job in list) {
-					if (job.id == selectedId) {
-						this.selectedJob = Some(job)
-						break
-					}
-				}
-			}
+			this.selectedJob = refreshSelectedJob(this.selectedJob, list)
 			if (list.size == 0 && this.service.getLastError().size > 0) {
 				this.finishRefresh(this.service.getLastError(), true)
 			} else if (this.isRefreshing) {
