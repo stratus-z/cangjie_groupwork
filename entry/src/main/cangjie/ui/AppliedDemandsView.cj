@@ -25,20 +25,20 @@ public class AppliedDemandsView {
 	private var messageTimer: Option<Timer> = Option<Timer>.None
 	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit {
-        this.fetchData()
-    }
+		this.fetchData()
+	}
 	func onGlobalRefreshChanged(): Unit {
-        this.fetchData()
-    }
+		this.fetchData()
+	}
 	private func fadeMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
-    }
+		if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
+	}
 	private func clearMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) {
-            this.message = ""; this.messageOpacity = Float64(1);
-            this.messageTimer = Option<Timer>.None;this.messageFadeTimer = Option<Timer>.None
-        }
-    }
+		if (seq == this.messageSeq) {
+			this.message = ""; this.messageOpacity = Float64(1);
+			this.messageTimer = Option<Timer>.None;this.messageFadeTimer = Option<Timer>.None
+		}
+	}
 	private func showMessage(text: String, error: Bool): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -50,7 +50,7 @@ public class AppliedDemandsView {
 		}
 		if (!error) {
 			this.messageSeq++; this.message = ""; this.isError = false; this.messageOpacity = Float64(1)
-            this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None
+			this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None
 			return
 		}
 		this.messageSeq++; this.message = text; this.isError = error
@@ -62,12 +62,12 @@ public class AppliedDemandsView {
 		}
 	}
 	private func startManualRefresh(): Unit {
-        this.isRefreshing = true; this.fetchData()
-    }
+		this.isRefreshing = true; this.fetchData()
+	}
 	private func finishRefresh(text: String, error: Bool): Unit {
-        if (this.isRefreshing) { this.isRefreshing = false }
-        if (error) { this.showMessage(text, true) }
-    }
+		if (this.isRefreshing) { this.isRefreshing = false }
+		if (error) { this.showMessage(text, true) }
+	}
 	private func applyFilter(): Unit {
 		let filtered = ArrayList<Job>()
 		let userName = this.service.getCurrentUserName()
@@ -169,6 +169,6 @@ class AppliedTaskRecord {
 				AppButton(text: "详情", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, onClick: this.onOpen)
 			}.width(100.percent).margin(top: 14)
 		}.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
-        .shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
+		.shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
 	}
 }

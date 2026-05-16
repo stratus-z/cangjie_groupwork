@@ -27,20 +27,20 @@ public class MarketView {
 	private var messageTimer: Option<Timer> = Option<Timer>.None
 	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit {
-        this.fetchData()
-    }
+		this.fetchData()
+	}
 	func onGlobalRefreshChanged(): Unit {
-        this.fetchData()
-    }
+		this.fetchData()
+	}
 	private func fadeMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
-    }
+		if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
+	}
 	private func clearMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) {
-            this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
-            this.messageFadeTimer = Option<Timer>.None
-        }
-    }
+		if (seq == this.messageSeq) {
+			this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+		}
+	}
 	private func showMessage(text: String, error: Bool): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -52,7 +52,7 @@ public class MarketView {
 		}
 		if (!error) {
 			this.messageSeq++; this.message = ""; this.isError = false; this.messageOpacity = Float64(1)
-            this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None
+			this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None
 			return
 		}
 		this.messageSeq++; this.message = text; this.isError = error; this.messageOpacity = Float64(1)
@@ -63,12 +63,12 @@ public class MarketView {
 		}
 	}
 	private func startManualRefresh(): Unit {
-        this.isRefreshing = true; this.fetchData()
-    }
+		this.isRefreshing = true; this.fetchData()
+	}
 	private func finishRefresh(text: String, error: Bool): Unit {
-        if (this.isRefreshing) { this.isRefreshing = false }
-        if (error) { this.showMessage(text, true) }
-    }
+		if (this.isRefreshing) { this.isRefreshing = false }
+		if (error) { this.showMessage(text, true) }
+	}
 	private func applyFilter(): Unit {
 		let filtered = ArrayList<Job>()
 		for (job in this.jobs) {
@@ -82,7 +82,7 @@ public class MarketView {
 		for (job in this.jobs) {
 			if (job.id == jobId && findApplication(job, userName).isNone()) {
 				job.applications.add(Application(userName, contactInfo: contact,
-                    status: ApplicationStatus.pending, applyMessage: applyMessage))
+					status: ApplicationStatus.pending, applyMessage: applyMessage))
 				this.applyFilter(); this.refreshTick++
 				return
 			}
@@ -93,8 +93,8 @@ public class MarketView {
 			this.jobs = list; this.applyFilter(); this.refreshTick++
 			this.selectedJob = refreshSelectedJob(this.selectedJob, list)
 			if (list.size == 0 && this.service.getLastError().size > 0) { this.finishRefresh(this.service.getLastError(), true) }
-            else if (this.isRefreshing) { this.finishRefresh("", false) }
-            else { this.isRefreshing = false }
+			else if (this.isRefreshing) { this.finishRefresh("", false) }
+			else { this.isRefreshing = false }
 		})
 	}
 	func build() {
@@ -134,8 +134,8 @@ public class MarketView {
 								List(space: 14) {
 									ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
 										ListItem() { TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),
-                                            refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) })
-                                        }
+											refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) })
+										}
 									})
 									ListItem() { ListSpacer() }
 								}.width(92.percent).layoutWeight(1).padding(bottom: 16)

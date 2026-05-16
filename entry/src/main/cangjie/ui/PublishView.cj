@@ -28,17 +28,17 @@ public class PublishView {
 	private var errorTimer: Option<Timer> = Option<Timer>.None
 	private var errorFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit {
-        ()
-    }
+		()
+	}
 	private func fadeErrorMessage(seq: Int64): Unit {
-        if (seq == this.errorSeq) { this.errorOpacity = Float64(0.35) }
-    }
+		if (seq == this.errorSeq) { this.errorOpacity = Float64(0.35) }
+	}
 	private func clearErrorMessage(seq: Int64): Unit {
-        if (seq == this.errorSeq) {
-            this.errorMsg = ""; this.errorOpacity = Float64(1); this.errorTimer = Option<Timer>.None
-            this.errorFadeTimer = Option<Timer>.None
-        }
-    }
+		if (seq == this.errorSeq) {
+			this.errorMsg = ""; this.errorOpacity = Float64(1); this.errorTimer = Option<Timer>.None
+			this.errorFadeTimer = Option<Timer>.None
+		}
+	}
 	private func showErrorMessage(text: String): Unit {
 		match (this.errorTimer) {
 			case Some(timer) => timer.cancel()
@@ -112,8 +112,8 @@ public class PublishView {
 		}
 		this.resetErrorMessage(); this.submitting = true
 		let timeText =
-            if (this.workingTime.trimAscii().size > 0) { this.workingTime.trimAscii() }
-            else { this.deadline.trimAscii() }
+			if (this.workingTime.trimAscii().size > 0) { this.workingTime.trimAscii() }
+			else { this.deadline.trimAscii() }
 		this.onPublish(
 			this.title.trimAscii(), this.taskType, salary,
 			this.desc.trimAscii(), this.contactInfo.trimAscii(), this.location.trimAscii(),
@@ -125,60 +125,60 @@ public class PublishView {
 			Column() {
 			Row() {
 				AppButton(text: "取消", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_TEXT_SECONDARY,
-                    heightValue: 36, onClick: this.onCancel
-                )
+					heightValue: 36, onClick: this.onCancel
+				)
 				Blank()
 				AppButton(text: if (this.submitting) { "发布中" } else { "发布" },
-                    bg: if (this.submitting) { UI_COLOR_MUTED_BUTTON } else { UI_COLOR_PRIMARY },
-                    heightValue: 36, enabled: !this.submitting, onClick: { => this.validateAndSubmit() }
-                )
+					bg: if (this.submitting) { UI_COLOR_MUTED_BUTTON } else { UI_COLOR_PRIMARY },
+					heightValue: 36, enabled: !this.submitting, onClick: { => this.validateAndSubmit() }
+				)
 			}.width(100.percent).margin(top: 10, bottom: 18)
 			Scroll() {
 				Column() {
 					UiText(text: "发布校园任务", size: UI_FONT_SIZE_HERO, bold: true)
 					UiText(text: "用清晰的信息提高报名质量，发布后可在我的发布中管理审核。", size: UI_FONT_SIZE_HINT,
-                        color: UI_COLOR_TEXT_WEAK, top: 6, bottom: 18)
+						color: UI_COLOR_TEXT_WEAK, top: 6, bottom: 18)
 					StatusMessageView(message: this.errorMsg, isError: true, opacityValue: this.errorOpacity)
 					Column() {
 						UiText(text: "基础信息", size: UI_FONT_SIZE_SECTION, bold: true, bottom: 14)
 						CommonTextInput(label: "任务标题 *", textValue: this.title, placeholderText: "例如：周五活动签到协助",
-                            onTextChange: { value => this.title = value })
+							onTextChange: { value => this.title = value })
 						UiText(text: "任务类型 *", size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, bottom: 8)
 						TaskTypeChips(selectedType: this.taskType, onTypeChange: { value => this.taskType = value })
 					}.alignItems(HorizontalAlign.Start).padding(18).backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(UI_RADIUS_CARD).width(100.percent)
+					.borderRadius(UI_RADIUS_CARD).width(100.percent)
 					Column() {
 						UiText(text: "酬金与安排", size: UI_FONT_SIZE_SECTION, bold: true, bottom: 14)
 						CommonTextInput(label: "酬金（元）*", textValue: this.salaryStr, placeholderText: "例如：80",
-                            onTextChange: { value => this.salaryStr = value })
+							onTextChange: { value => this.salaryStr = value })
 						CommonTextInput(label: "人数需求 *", textValue: this.quotaStr, placeholderText: "例如：3",
-                            onTextChange: { value => this.quotaStr = value })
+							onTextChange: { value => this.quotaStr = value })
 						CommonTextInput(label: "地点 *", textValue: this.location, placeholderText: "例如：图书馆一层",
-                            onTextChange: { value => this.location = value })
+							onTextChange: { value => this.location = value })
 						CommonTextInput(label: "截止时间 *", textValue: this.deadline, placeholderText: "例如：5月20日 18:00",
-                            onTextChange: { value => this.deadline = value })
+							onTextChange: { value => this.deadline = value })
 						CommonTextInput(label: "任务时间", textValue: this.workingTime, placeholderText: "例如：5月21日 14:00-17:00",
-                            onTextChange: { value => this.workingTime = value })
+							onTextChange: { value => this.workingTime = value })
 					}.alignItems(HorizontalAlign.Start).padding(18).backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(UI_RADIUS_CARD).width(100.percent).margin(top: 14)
+					.borderRadius(UI_RADIUS_CARD).width(100.percent).margin(top: 14)
 					Column() {
 						UiText(text: "详情与联系", size: UI_FONT_SIZE_SECTION, bold: true, bottom: 14)
 						CommonTextInput(label: "联系方式 *", textValue: this.contactInfo, placeholderText: "微信 / 手机号 / 邮箱",
-                            onTextChange: { value => this.contactInfo = value })
+							onTextChange: { value => this.contactInfo = value })
 						UiText(text: "任务描述", size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, bottom: 6)
 						TextArea(placeholder: "说明具体工作内容、报名条件和注意事项", text: this.desc).height(122)
-                        .backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT)
-                            .onChange({ value: String => this.desc = value }).margin(bottom: 14)
+						.backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT)
+							.onChange({ value: String => this.desc = value }).margin(bottom: 14)
 						UiText(text: "备注", size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, bottom: 6)
 						TextArea(placeholder: "可选：如自备物品、集合方式等", text: this.remark).height(76)
-                        .backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).onChange({ value: String => this.remark = value })
+						.backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).onChange({ value: String => this.remark = value })
 					}.alignItems(HorizontalAlign.Start).padding(18).backgroundColor(UI_COLOR_CARD_BG)
-                    .borderRadius(UI_RADIUS_CARD).width(100.percent).margin(top: 14)
+					.borderRadius(UI_RADIUS_CARD).width(100.percent).margin(top: 14)
 					ListSpacer(heightValue: 100)
 				}.width(92.percent).alignItems(HorizontalAlign.Start)
 			}.layoutWeight(1).width(100.percent)
 			}.padding(top: 16, bottom: 10, left: 0, right: 0).width(100.percent).height(100.percent)
-            .backgroundColor(UI_COLOR_PAGE_BG)
+			.backgroundColor(UI_COLOR_PAGE_BG)
 		}.width(100.percent).height(100.percent)
 	}
 }

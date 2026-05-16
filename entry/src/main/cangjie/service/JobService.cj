@@ -12,23 +12,23 @@ public class JobService {
 	private let maxRetryCount: Int64 = 1
 	private var authToken: String = ""
 	public init() {
-        this.currentUser = None
-        this.lastErrorMessage = ""
-    }
+		this.currentUser = None
+		this.lastErrorMessage = ""
+	}
 	private func clearError() {
-        this.lastErrorMessage = ""
-    }
+		this.lastErrorMessage = ""
+	}
 	public func getLastError(): String {
-        return this.lastErrorMessage
-    }
+		return this.lastErrorMessage
+	}
 	private func dispatchToMainThread(callback: () -> Unit): Unit {
-        launch(callback)
-    }
+		launch(callback)
+	}
 	private func requestAsync(path: String, options: HttpRequestOptions, retryLeft: Int64, callback: (String) -> Unit): Unit {
 		let httpRequest = createHttp()
 		let url = this.baseUrl + path
 		httpRequest.request(url, options, {
-            err: Option<BusinessException>, data: Option<HttpResponse> =>
+			err: Option<BusinessException>, data: Option<HttpResponse> =>
 			if (err.isNone()) {
 				if (let Some(resp) <- data) {
 					this.lastErrorMessage = ""
@@ -84,13 +84,13 @@ public class JobService {
 		this.requestAsync(path, options, this.maxRetryCount, callback)
 	}
 	private func checkAuth(onResult: (Bool) -> Unit): Bool {
-        if (this.currentUser.isNone() || this.authToken.size == 0) {
-            this.lastErrorMessage = "请先登录"
-            onResult(false)
-            return false
-        }
-        return true
-    }
+		if (this.currentUser.isNone() || this.authToken.size == 0) {
+			this.lastErrorMessage = "请先登录"
+			onResult(false)
+			return false
+		}
+		return true
+	}
 	private func getBackendMessage(res: String): String {
 		try {
 			let obj = JsonValue.fromStr(res).asObject()
@@ -103,11 +103,11 @@ public class JobService {
 		}
 	}
 	private func optionalString(json: JsonObject, field: String, fallback: String): String {
-        match (json.get(field)) {
-            case Some(v) => return v.asString().getValue()
-            case None => return fallback
-        }
-    }
+		match (json.get(field)) {
+			case Some(v) => return v.asString().getValue()
+			case None => return fallback
+		}
+	}
 	private func inferTaskType(title: String, desc: String): String {
 		let text = title + " " + desc
 		if (text.indexOf("跑腿").isSome() || text.indexOf("代取").isSome() || text.indexOf("取件").isSome()) { return TaskType.errand }
@@ -117,10 +117,10 @@ public class JobService {
 	}
 	private func handleResult(res: String, errorMsg: String, onResult: (Bool) -> Unit): Unit {
 		if (res != "error" && this.getBackendMessage(res).size == 0) { onResult(true)}
-        else {
+		else {
 			let backendMsg = this.getBackendMessage(res)
 			if (backendMsg.size > 0) { this.lastErrorMessage = backendMsg }
-            else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = errorMsg }
+			else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = errorMsg }
 			onResult(false)
 		}
 	}
@@ -144,22 +144,22 @@ public class JobService {
 		} catch (e: Exception) {
 			let backendMsg = this.getBackendMessage(res)
 			if (backendMsg.size > 0) {bthis.lastErrorMessage = backendMsg }
-            else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = errorMsg }
+			else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = errorMsg }
 			onResult(false)
 		}
 	}
 	public func registerUser(name: String, password: String, onResult: (Bool) -> Unit): Unit {
 		this.clearError();
-        let reqBody = JsonObject();
-        reqBody.put("name", JsonString(name)); reqBody.put("password", JsonString(password))
+		let reqBody = JsonObject();
+		reqBody.put("name", JsonString(name)); reqBody.put("password", JsonString(password))
 		this.postJsonAsync("/api/register", reqBody.toString(), false, { res =>
 			this.handleResult(res, "注册失败：用户名已存在或请求无效", onResult)
 		})
 	}
 	public func login(name: String, password: String, onResult: (Bool) -> Unit): Unit {
 		this.clearError();
-        let reqBody = JsonObject();
-        reqBody.put("name", JsonString(name)); reqBody.put("password", JsonString(password))
+		let reqBody = JsonObject();
+		reqBody.put("name", JsonString(name)); reqBody.put("password", JsonString(password))
 		this.postJsonAsync("/api/login", reqBody.toString(), false, { res =>
 			this.parseUserLoginResult(res, User(name), "登录失败：用户名或密码错误", onResult)
 		})
@@ -182,7 +182,7 @@ public class JobService {
 			} catch (e: Exception) {
 				let backendMsg = this.getBackendMessage(res)
 				if (backendMsg.size > 0) { this.lastErrorMessage = backendMsg }
-                else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = "刷新用户信息失败" }
+				else if (this.lastErrorMessage.size == 0) { this.lastErrorMessage = "刷新用户信息失败" }
 				onResult(false)
 			}
 		})
@@ -215,7 +215,7 @@ public class JobService {
 							let status = this.optionalString(jobObj, "status", TaskStatus.recruiting)
 							let j = Job(
 								jobObj["id"].asInt().getValue(), title,
-                                jobObj["salary"].asInt().getValue(), desc,
+								jobObj["salary"].asInt().getValue(), desc,
 								jobObj["publisherName"].asString().getValue(),
 								contactInfo: contact, location: location, workingTime: workingTime,
 								totalQuota: jobObj["totalQuota"].asInt().getValue(),
@@ -239,7 +239,7 @@ public class JobService {
 												j.applications.add(Application(
 													appObj["name"].asString().getValue(), contactInfo: contactInfo,
 													status: appObj["status"].asString().getValue(),
-                                                    applyMessage: applyMessage, appliedAt: appliedAt
+													applyMessage: applyMessage, appliedAt: appliedAt
 												))
 												appIndex++
 											case None => break
@@ -264,9 +264,9 @@ public class JobService {
 		this.clearError()
 		if (!this.checkAuth(onResult)) { return }
 		let name = this.currentUser.getOrThrow().name
-        let reqBody = JsonObject()
-        reqBody.put("jobId", JsonInt(jobId)); reqBody.put("name", JsonString(name));
-        reqBody.put("contact", JsonString(contact)); reqBody.put("applyMessage", JsonString(applyMessage))
+		let reqBody = JsonObject()
+		reqBody.put("jobId", JsonInt(jobId)); reqBody.put("name", JsonString(name));
+		reqBody.put("contact", JsonString(contact)); reqBody.put("applyMessage", JsonString(applyMessage))
 		this.postJsonAsync("/api/apply", reqBody.toString(), true, { res =>
 			this.handleResult(res, "报名失败：可能重复报名或名额已满", onResult)
 		})
@@ -275,8 +275,8 @@ public class JobService {
 		this.clearError()
 		if (!this.checkAuth(onResult)) { return }
 		let reqBody = JsonObject();
-        reqBody.put("jobId", JsonInt(jobId)); reqBody.put("applicantName", JsonString(applicantName));
-        reqBody.put("decision", JsonString(decision))
+		reqBody.put("jobId", JsonInt(jobId)); reqBody.put("applicantName", JsonString(applicantName));
+		reqBody.put("decision", JsonString(decision))
 		this.postJsonAsync("/api/decideApplication", reqBody.toString(), true, { res =>
 			this.handleResult(res, "操作失败：报名状态可能已变化", onResult)
 		})
@@ -290,27 +290,27 @@ public class JobService {
 		})
 	}
 	public func publishTask(title: String, taskType: String, salary: Int64, desc: String,
-        contactInfo: String, location: String, workingTime: String, deadline: String,
-        totalQuota: Int64, remark: String, onResult: (Bool) -> Unit): Unit {
+		contactInfo: String, location: String, workingTime: String, deadline: String,
+		totalQuota: Int64, remark: String, onResult: (Bool) -> Unit): Unit {
 		this.clearError()
 		if (!this.checkAuth(onResult)) { return }
 		let name = this.currentUser.getOrThrow().name;
-        let reqBody = JsonObject();
-        reqBody.put("title", JsonString(title)); reqBody.put("taskType", JsonString(taskType));
-        reqBody.put("salary", JsonInt(salary)); reqBody.put("desc", JsonString(desc));
-        reqBody.put("name", JsonString(name)); reqBody.put("contactInfo", JsonString(contactInfo));
-        reqBody.put("location", JsonString(location)); reqBody.put("workingTime", JsonString(workingTime));
-        reqBody.put("deadline", JsonString(deadline)); reqBody.put("totalQuota", JsonInt(totalQuota));
-        reqBody.put("remark", JsonString(remark)); reqBody.put("status", JsonString(TaskStatus.recruiting))
+		let reqBody = JsonObject();
+		reqBody.put("title", JsonString(title)); reqBody.put("taskType", JsonString(taskType));
+		reqBody.put("salary", JsonInt(salary)); reqBody.put("desc", JsonString(desc));
+		reqBody.put("name", JsonString(name)); reqBody.put("contactInfo", JsonString(contactInfo));
+		reqBody.put("location", JsonString(location)); reqBody.put("workingTime", JsonString(workingTime));
+		reqBody.put("deadline", JsonString(deadline)); reqBody.put("totalQuota", JsonInt(totalQuota));
+		reqBody.put("remark", JsonString(remark)); reqBody.put("status", JsonString(TaskStatus.recruiting))
 		this.postJsonAsync("/api/publishJob", reqBody.toString(), true, { res =>
 			this.handleResult(res, "发布失败：请检查输入后重试", onResult)
 		})
 	}
 	public func getCurrentUser(): Option<User> {
-        return this.currentUser
-    }
+		return this.currentUser
+	}
 	public func getCurrentUserName(): String {
-        if (let Some(user) <- this.currentUser) { return user.name }
-        return ""
-    }
+		if (let Some(user) <- this.currentUser) { return user.name }
+		return ""
+	}
 }

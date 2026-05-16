@@ -28,20 +28,20 @@ public class MyDemandsView {
 	private var messageTimer: Option<Timer> = Option<Timer>.None
 	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit {
-        this.fetchData()
-    }
+		this.fetchData()
+	}
 	func onGlobalRefreshChanged(): Unit {
-        this.fetchData()
-    }
+		this.fetchData()
+	}
 	private func fadeMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
-    }
+		if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
+	}
 	private func clearMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) {
-            this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
-            this.messageFadeTimer = Option<Timer>.None
-        }
-    }
+		if (seq == this.messageSeq) {
+			this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+		}
+	}
 	private func showMessage(text: String, error: Bool): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -65,12 +65,12 @@ public class MyDemandsView {
 		}
 	}
 	private func startManualRefresh(): Unit {
-        this.isRefreshing = true; this.fetchData()
-    }
+		this.isRefreshing = true; this.fetchData()
+	}
 	private func finishRefresh(text: String, error: Bool): Unit {
-        if (this.isRefreshing) { this.isRefreshing = false }
-        if (error) { this.showMessage(text, true) }
-    }
+		if (this.isRefreshing) { this.isRefreshing = false }
+		if (error) { this.showMessage(text, true) }
+	}
 	private func applyFilter(): Unit {
 		let filtered = ArrayList<Job>()
 		for (job in this.myJobs) {
@@ -131,19 +131,19 @@ public class MyDemandsView {
 								List(space: 14) {
 									ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
 										ListItem() { Column() {
-                                            TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),
-                                                refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) }
-                                            )
-                                            Row() {
-                                                AppButton(text: "审核报名", bg: UI_COLOR_PRIMARY, heightValue: 38,
-                                                    radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10,
-                                                    onClick: { => this.selectedJob = Some(job) }
-                                                )
-                                                AppButton(text: "关闭", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER,
-                                                    heightValue: 38, radius: UI_RADIUS_BUTTON, widthValue: 88,
-                                                    onClick: { => this.requestDelete(job.id) }
-                                                )
-                                            }.width(100.percent).margin(top: 8)
+											TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),
+												refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) }
+											)
+											Row() {
+												AppButton(text: "审核报名", bg: UI_COLOR_PRIMARY, heightValue: 38,
+													radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10,
+													onClick: { => this.selectedJob = Some(job) }
+												)
+												AppButton(text: "关闭", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER,
+													heightValue: 38, radius: UI_RADIUS_BUTTON, widthValue: 88,
+													onClick: { => this.requestDelete(job.id) }
+												)
+											}.width(100.percent).margin(top: 8)
 										}}
 									})
 									ListItem() { ListSpacer() }

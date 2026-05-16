@@ -33,17 +33,17 @@ public class JobManageView {
 	private var messageTimer: Option<Timer> = Option<Timer>.None
 	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
 	protected override func aboutToAppear(): Unit {
-        this.syncStateFromJob(this.job); this.refreshCurrentJob()
-    }
+		this.syncStateFromJob(this.job); this.refreshCurrentJob()
+	}
 	private func fadeMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
-    }
+		if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
+	}
 	private func clearMessage(seq: Int64): Unit {
-        if (seq == this.messageSeq) {
-            this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
-            this.messageFadeTimer = Option<Timer>.None
-        }
-    }
+		if (seq == this.messageSeq) {
+			this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+		}
+	}
 	private func showMessage(text: String, error: Bool): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -56,7 +56,7 @@ public class JobManageView {
 		if (!error) {
 			this.messageSeq++; this.message = ""; this.isError = false
 			this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
-            this.messageFadeTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
 			return
 		}
 		this.messageSeq++
@@ -105,20 +105,20 @@ public class JobManageView {
 		return ""
 	}
 	private func reviewNameAt(index: Int64): String {
-        return this.valueAt(this.reviewNames, index)
-    }
+		return this.valueAt(this.reviewNames, index)
+	}
 	private func reviewContactAt(index: Int64): String {
-        return this.valueAt(this.reviewContacts, index)
-    }
+		return this.valueAt(this.reviewContacts, index)
+	}
 	private func reviewStatusAt(index: Int64): String {
-        return this.valueAt(this.reviewStatuses, index)
-    }
+		return this.valueAt(this.reviewStatuses, index)
+	}
 	private func reviewMessageAt(index: Int64): String {
-        return this.valueAt(this.reviewMessages, index)
-    }
+		return this.valueAt(this.reviewMessages, index)
+	}
 	private func reviewAppliedAt(index: Int64): String {
-        return this.valueAt(this.reviewAppliedTimes, index)
-    }
+		return this.valueAt(this.reviewAppliedTimes, index)
+	}
 	private func syncRenderedApplication(appName: String, nextStatus: String): Unit {
 		this.refreshTick++
 		let keys = ArrayList<String>()
@@ -167,12 +167,12 @@ public class JobManageView {
 		for (app in this.job.applications) {
 			if (app.name == appName) {
 				if (app.status != ApplicationStatus.approved && nextStatus == ApplicationStatus.approved) {
-                    this.job.recruited++
-                }
+					this.job.recruited++
+				}
 				if (app.status == ApplicationStatus.approved && nextStatus != ApplicationStatus.approved
-                    && this.job.recruited > 0) {
-                    this.job.recruited--
-                }
+					&& this.job.recruited > 0) {
+					this.job.recruited--
+				}
 				app.status = nextStatus
 				this.syncRenderedApplication(appName, nextStatus)
 				return
@@ -215,16 +215,16 @@ public class JobManageView {
 			Column() {
 				Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
 				PageHeaderView(title: "报名审核", subtitle: this.job.title, onBack: this.onBack, onRefresh: { =>
-                    this.startManualRefresh()
-                })
+					this.startManualRefresh()
+				})
 				StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 				Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 					Column() {
 						Row() {
 							ReviewStatCard(renderKey: this.statRenderKey + "-pending", label: "待审核",
-                                value: this.pendingReviewText, accent: UI_COLOR_WARNING)
+								value: this.pendingReviewText, accent: UI_COLOR_WARNING)
 							ReviewStatCard(renderKey: this.statRenderKey + "-approved", label: "已通过",
-                                value: this.approvedReviewText, accent: UI_COLOR_SUCCESS)
+								value: this.approvedReviewText, accent: UI_COLOR_SUCCESS)
 						}.width(92.percent).margin(bottom: 14)
 						List(space: 12) {
 							ForEach(this.reviewKeys, itemGenerator: { rowKey: String, idx: Int64 =>
@@ -262,7 +262,7 @@ class ReviewStatCard {
 			UiText(text: this.label, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK)
 			UiText(text: this.value, size: 24, bold: true, color: this.accent, top: 8)
 		}.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG)
-        .borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)).layoutWeight(1)
+		.borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)).layoutWeight(1)
 	}
 }
 @Component
@@ -293,14 +293,14 @@ class ApplicationReviewCard {
 				Blank()
 				if (this.status == ApplicationStatus.pending) {
 					AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, enabled: !this.busy,
-                        marginRight: 8, onClick: { => this.onReject(this.name, this.status) })
+						marginRight: 8, onClick: { => this.onReject(this.name, this.status) })
 					AppButton(text: if (this.busy) { "处理中" } else { "通过" }, bg: UI_COLOR_ACCENT,
-                        enabled: !this.busy, onClick: { => this.onApprove(this.name, this.status) })
+						enabled: !this.busy, onClick: { => this.onApprove(this.name, this.status) })
 				}
 			}.width(100.percent).margin(top: 14)
 		}.alignItems(HorizontalAlign.Start).width(100.percent).padding(16).backgroundColor(
-            if (this.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT }
-            else { UI_COLOR_CARD_BG }
-        ).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0D000000))
+			if (this.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT }
+			else { UI_COLOR_CARD_BG }
+		).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0D000000))
 	}
 }
