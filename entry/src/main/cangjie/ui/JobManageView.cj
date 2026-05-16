@@ -32,9 +32,18 @@ public class JobManageView {
 	@State var messageOpacity: Float64 = Float64(1)
 	private var messageTimer: Option<Timer> = Option<Timer>.None
 	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
-	protected override func aboutToAppear(): Unit { this.syncStateFromJob(this.job); this.refreshCurrentJob() }
-	private func fadeMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) } }
-	private func clearMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None } }
+	protected override func aboutToAppear(): Unit {
+        this.syncStateFromJob(this.job); this.refreshCurrentJob()
+    }
+	private func fadeMessage(seq: Int64): Unit {
+        if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
+    }
+	private func clearMessage(seq: Int64): Unit {
+        if (seq == this.messageSeq) {
+            this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
+            this.messageFadeTimer = Option<Timer>.None
+        }
+    }
 	private func showMessage(text: String, error: Bool): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -45,12 +54,9 @@ public class JobManageView {
 			case None => ()
 		}
 		if (!error) {
-			this.messageSeq++
-			this.message = ""
-			this.isError = false
-			this.messageOpacity = Float64(1)
-			this.messageTimer = Option<Timer>.None
-			this.messageFadeTimer = Option<Timer>.None
+			this.messageSeq++; this.message = ""; this.isError = false
+			this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None
+            this.messageFadeTimer = Option<Timer>.None
 			return
 		}
 		this.messageSeq++
@@ -66,25 +72,13 @@ public class JobManageView {
 	private func reviewKey(index: Int64, name: String, status: String): String {
 		return index.toString() + ":" + name + ":" + status + ":" + this.refreshTick.toString()
 	}
-	private func applyReviewSnapshot(
-		keys: ArrayList<String>,
-		names: ArrayList<String>,
-		contacts: ArrayList<String>,
-		statuses: ArrayList<String>,
-		messages: ArrayList<String>,
-		appliedTimes: ArrayList<String>,
-		pendingCount: Int64,
-		approvedCount: Int64
+	private func applyReviewSnapshot(keys: ArrayList<String>, names: ArrayList<String>, contacts: ArrayList<String>,
+		statuses: ArrayList<String>, messages: ArrayList<String>, appliedTimes: ArrayList<String>,
+		pendingCount: Int64, approvedCount: Int64
 	): Unit {
-		this.reviewKeys = keys
-		this.reviewNames = names
-		this.reviewContacts = contacts
-		this.reviewStatuses = statuses
-		this.reviewMessages = messages
-		this.reviewAppliedTimes = appliedTimes
-		this.pendingReviewText = pendingCount.toString()
-		this.approvedReviewText = approvedCount.toString()
-		this.statRenderKey = "stat-" + this.refreshTick.toString()
+		this.reviewKeys = keys; this.reviewNames = names; this.reviewContacts = contacts; this.reviewStatuses = statuses
+		this.reviewMessages = messages; this.reviewAppliedTimes = appliedTimes; this.pendingReviewText = pendingCount.toString()
+		this.approvedReviewText = approvedCount.toString(); this.statRenderKey = "stat-" + this.refreshTick.toString()
 	}
 	private func syncStateFromJob(job: Job): Unit {
 		this.refreshTick++
@@ -98,12 +92,8 @@ public class JobManageView {
 		var approvedCount: Int64 = 0
 		var index: Int64 = 0
 		for (app in job.applications) {
-			keys.add(this.reviewKey(index, app.name, app.status))
-			names.add(app.name)
-			contacts.add(app.contactInfo)
-			statuses.add(app.status)
-			messages.add(app.applyMessage)
-			appliedTimes.add(app.appliedAt)
+			keys.add(this.reviewKey(index, app.name, app.status)); names.add(app.name); contacts.add(app.contactInfo)
+			statuses.add(app.status); messages.add(app.applyMessage); appliedTimes.add(app.appliedAt)
 			if (app.status == ApplicationStatus.pending) { pendingCount++ }
 			if (app.status == ApplicationStatus.approved) { approvedCount++ }
 			index++
@@ -114,11 +104,21 @@ public class JobManageView {
 		if (index >= 0 && index < values.size) { return values[index] }
 		return ""
 	}
-	private func reviewNameAt(index: Int64): String { return this.valueAt(this.reviewNames, index) }
-	private func reviewContactAt(index: Int64): String { return this.valueAt(this.reviewContacts, index) }
-	private func reviewStatusAt(index: Int64): String { return this.valueAt(this.reviewStatuses, index) }
-	private func reviewMessageAt(index: Int64): String { return this.valueAt(this.reviewMessages, index) }
-	private func reviewAppliedAt(index: Int64): String { return this.valueAt(this.reviewAppliedTimes, index) }
+	private func reviewNameAt(index: Int64): String {
+        return this.valueAt(this.reviewNames, index)
+    }
+	private func reviewContactAt(index: Int64): String {
+        return this.valueAt(this.reviewContacts, index)
+    }
+	private func reviewStatusAt(index: Int64): String {
+        return this.valueAt(this.reviewStatuses, index)
+    }
+	private func reviewMessageAt(index: Int64): String {
+        return this.valueAt(this.reviewMessages, index)
+    }
+	private func reviewAppliedAt(index: Int64): String {
+        return this.valueAt(this.reviewAppliedTimes, index)
+    }
 	private func syncRenderedApplication(appName: String, nextStatus: String): Unit {
 		this.refreshTick++
 		let keys = ArrayList<String>()
@@ -166,8 +166,13 @@ public class JobManageView {
 	private func syncLocalApplication(appName: String, nextStatus: String): Unit {
 		for (app in this.job.applications) {
 			if (app.name == appName) {
-				if (app.status != ApplicationStatus.approved && nextStatus == ApplicationStatus.approved) { this.job.recruited++ }
-				if (app.status == ApplicationStatus.approved && nextStatus != ApplicationStatus.approved && this.job.recruited > 0) { this.job.recruited-- }
+				if (app.status != ApplicationStatus.approved && nextStatus == ApplicationStatus.approved) {
+                    this.job.recruited++
+                }
+				if (app.status == ApplicationStatus.approved && nextStatus != ApplicationStatus.approved
+                    && this.job.recruited > 0) {
+                    this.job.recruited--
+                }
 				app.status = nextStatus
 				this.syncRenderedApplication(appName, nextStatus)
 				return
@@ -209,13 +214,17 @@ public class JobManageView {
 		Stack(alignContent: Alignment.Center) {
 			Column() {
 				Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
-				PageHeaderView(title: "报名审核", subtitle: this.job.title, onBack: this.onBack, onRefresh: { => this.startManualRefresh() })
+				PageHeaderView(title: "报名审核", subtitle: this.job.title, onBack: this.onBack, onRefresh: { =>
+                    this.startManualRefresh()
+                })
 				StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 				Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 					Column() {
 						Row() {
-							ReviewStatCard(renderKey: this.statRenderKey + "-pending", label: "待审核", value: this.pendingReviewText, accent: UI_COLOR_WARNING)
-							ReviewStatCard(renderKey: this.statRenderKey + "-approved", label: "已通过", value: this.approvedReviewText, accent: UI_COLOR_SUCCESS)
+							ReviewStatCard(renderKey: this.statRenderKey + "-pending", label: "待审核",
+                                value: this.pendingReviewText, accent: UI_COLOR_WARNING)
+							ReviewStatCard(renderKey: this.statRenderKey + "-approved", label: "已通过",
+                                value: this.approvedReviewText, accent: UI_COLOR_SUCCESS)
 						}.width(92.percent).margin(bottom: 14)
 						List(space: 12) {
 							ForEach(this.reviewKeys, itemGenerator: { rowKey: String, idx: Int64 =>
@@ -252,7 +261,8 @@ class ReviewStatCard {
 			Text(this.renderKey).height(0).opacity(Float64(0))
 			UiText(text: this.label, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK)
 			UiText(text: this.value, size: 24, bold: true, color: this.accent, top: 8)
-		}.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)).layoutWeight(1)
+		}.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG)
+        .borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)).layoutWeight(1)
 	}
 }
 @Component
@@ -282,10 +292,15 @@ class ApplicationReviewCard {
 				StatusTag(status: this.status)
 				Blank()
 				if (this.status == ApplicationStatus.pending) {
-					AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, enabled: !this.busy, marginRight: 8, onClick: { => this.onReject(this.name, this.status) })
-					AppButton(text: if (this.busy) { "处理中" } else { "通过" }, bg: UI_COLOR_ACCENT, enabled: !this.busy, onClick: { => this.onApprove(this.name, this.status) })
+					AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, enabled: !this.busy,
+                        marginRight: 8, onClick: { => this.onReject(this.name, this.status) })
+					AppButton(text: if (this.busy) { "处理中" } else { "通过" }, bg: UI_COLOR_ACCENT,
+                        enabled: !this.busy, onClick: { => this.onApprove(this.name, this.status) })
 				}
 			}.width(100.percent).margin(top: 14)
-		}.alignItems(HorizontalAlign.Start).width(100.percent).padding(16).backgroundColor(if (this.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT } else { UI_COLOR_CARD_BG }).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0D000000))
+		}.alignItems(HorizontalAlign.Start).width(100.percent).padding(16).backgroundColor(
+            if (this.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT }
+            else { UI_COLOR_CARD_BG }
+        ).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0D000000))
 	}
 }

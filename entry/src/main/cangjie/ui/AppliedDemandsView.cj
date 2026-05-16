@@ -24,10 +24,21 @@ public class AppliedDemandsView {
 	@State var messageOpacity: Float64 = Float64(1)
 	private var messageTimer: Option<Timer> = Option<Timer>.None
 	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
-	protected override func aboutToAppear(): Unit { this.fetchData() }
-	func onGlobalRefreshChanged(): Unit { this.fetchData() }
-	private func fadeMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) } }
-	private func clearMessage(seq: Int64): Unit { if (seq == this.messageSeq) { this.message = ""; this.messageOpacity = Float64(1); this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None } }
+	protected override func aboutToAppear(): Unit {
+        this.fetchData()
+    }
+	func onGlobalRefreshChanged(): Unit {
+        this.fetchData()
+    }
+	private func fadeMessage(seq: Int64): Unit {
+        if (seq == this.messageSeq) { this.messageOpacity = Float64(0.35) }
+    }
+	private func clearMessage(seq: Int64): Unit {
+        if (seq == this.messageSeq) {
+            this.message = ""; this.messageOpacity = Float64(1);
+            this.messageTimer = Option<Timer>.None;this.messageFadeTimer = Option<Timer>.None
+        }
+    }
 	private func showMessage(text: String, error: Bool): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -38,17 +49,11 @@ public class AppliedDemandsView {
 			case None => ()
 		}
 		if (!error) {
-			this.messageSeq++
-			this.message = ""
-			this.isError = false
-			this.messageOpacity = Float64(1)
-			this.messageTimer = Option<Timer>.None
-			this.messageFadeTimer = Option<Timer>.None
+			this.messageSeq++; this.message = ""; this.isError = false; this.messageOpacity = Float64(1)
+            this.messageTimer = Option<Timer>.None; this.messageFadeTimer = Option<Timer>.None
 			return
 		}
-		this.messageSeq++
-		this.message = text
-		this.isError = error
+		this.messageSeq++; this.message = text; this.isError = error
 		this.messageOpacity = Float64(1)
 		if (text.size > 0) {
 			let localSeq = this.messageSeq
@@ -56,8 +61,13 @@ public class AppliedDemandsView {
 			this.messageTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearMessage(localSeq) }))
 		}
 	}
-	private func startManualRefresh(): Unit { this.isRefreshing = true; this.fetchData() }
-	private func finishRefresh(text: String, error: Bool): Unit { if (this.isRefreshing) { this.isRefreshing = false; if (error) { this.showMessage(text, true) } } else if (error) { this.showMessage(text, true) } }
+	private func startManualRefresh(): Unit {
+        this.isRefreshing = true; this.fetchData()
+    }
+	private func finishRefresh(text: String, error: Bool): Unit {
+        if (this.isRefreshing) { this.isRefreshing = false }
+        if (error) { this.showMessage(text, true) }
+    }
 	private func applyFilter(): Unit {
 		let filtered = ArrayList<Job>()
 		let userName = this.service.getCurrentUserName()
@@ -72,17 +82,12 @@ public class AppliedDemandsView {
 	private func fetchData() {
 		this.service.getAllJobs({ list: ArrayList<Job> =>
 			let filteredJobs = jobsAppliedByUser(list, this.service.getCurrentUserName())
-			this.appliedJobs = filteredJobs
-			this.applyFilter()
-			this.refreshTick++
+			this.appliedJobs = filteredJobs; this.applyFilter(); this.refreshTick++
 			this.selectedJob = refreshSelectedJob(this.selectedJob, filteredJobs)
 			if (list.size == 0 && this.service.getLastError().size > 0) {
 				this.finishRefresh(this.service.getLastError(), true)
-			} else if (this.isRefreshing) {
-				this.finishRefresh("", false)
-			} else {
-				this.isRefreshing = false
-			}
+			} else if (this.isRefreshing) { this.finishRefresh("", false)
+			} else { this.isRefreshing = false }
 		})
 	}
 	func build() {
@@ -127,9 +132,7 @@ public class AppliedDemandsView {
 							}.width(92.percent).layoutWeight(1)
 						}
 					}.width(100.percent).layoutWeight(1)
-				}.onRefreshing({ =>
-					this.startManualRefresh()
-				}).width(100.percent).layoutWeight(1)
+				}.onRefreshing({ => this.startManualRefresh() }).width(100.percent).layoutWeight(1)
 			}
 			}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
 		}.width(100.percent).height(100.percent)
@@ -165,6 +168,7 @@ class AppliedTaskRecord {
 				Blank()
 				AppButton(text: "详情", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, onClick: this.onOpen)
 			}.width(100.percent).margin(top: 14)
-		}.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
+		}.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
+        .shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
 	}
 }
