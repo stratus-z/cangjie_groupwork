@@ -12,22 +12,22 @@ import ohos_app_cangjie_entry.service.JobService
 @Entry
 @Component
 class MainIndex {
-	@State var backendService: JobService = JobService()
-	@State var currentIndex: Int64 = 0
-	@State var isLogged: Bool = false
-	@State var globalRefreshCounter: Int64 = 0
-	@State var pendingApplicationCount: Int64 = 0
-	@State var applicationUpdateBadgeCount: Int64 = 0
-	@State var realtimeNotice: String = ""
-	@State var noticeSeq: Int64 = 0
-	@State var noticeOpacityValue: Float64 = Float64(1)
-	@State var applicationPollSeq: Int64 = 0
-	@State var jobsSnapshot: String = ""
-	@State var myApplicationSnapshot: String = ""
-	@State var showPublishComposer: Bool = false
-	private var noticeTimer: Option<Timer> = Option<Timer>.None
-	private var noticeFadeTimer: Option<Timer> = Option<Timer>.None
-	private var applicationPollTimer: Option<Timer> = Option<Timer>.None
+	@State var backendService: JobService=JobService()
+	@State var currentIndex: Int64=0
+	@State var isLogged: Bool=false
+	@State var globalRefreshCounter: Int64=0
+	@State var pendingApplicationCount: Int64=0
+	@State var applicationUpdateBadgeCount: Int64=0
+	@State var realtimeNotice: String=""
+	@State var noticeSeq: Int64=0
+	@State var noticeOpacityValue: Float64=Float64(1)
+	@State var applicationPollSeq: Int64=0
+	@State var jobsSnapshot: String=""
+	@State var myApplicationSnapshot: String=""
+	@State var showPublishComposer: Bool=false
+	private var noticeTimer: Option<Timer>=Option<Timer>.None
+	private var noticeFadeTimer: Option<Timer>=Option<Timer>.None
+	private var applicationPollTimer: Option<Timer>=Option<Timer>.None
 	private func cancelNoticeTimers(): Unit {
 		match (this.noticeTimer) {
 			case Some(timer) => timer.cancel()
@@ -37,87 +37,76 @@ class MainIndex {
 			case Some(timer) => timer.cancel()
 			case None => ()
 		}
-		this.noticeTimer = Option<Timer>.None
-		this.noticeFadeTimer = Option<Timer>.None
+		this.noticeTimer=Option<Timer>.None
+		this.noticeFadeTimer=Option<Timer>.None
 	}
 	private func clearNotice(): Unit {
 		this.cancelNoticeTimers()
-		this.realtimeNotice = ""
-		this.noticeOpacityValue = Float64(1)
+		this.realtimeNotice=""
+		this.noticeOpacityValue=Float64(1)
 	}
-	private func fadeNotice(seq: Int64): Unit {
-		if (seq == this.noticeSeq) { this.noticeOpacityValue = Float64(0.35) }
-	}
-	private func clearNoticeBySeq(seq: Int64): Unit {
-		if (seq == this.noticeSeq) { this.clearNotice() }
-	}
+	private func fadeNotice(seq: Int64): Unit { if (seq==this.noticeSeq) { this.noticeOpacityValue=Float64(0.35) } }
+	private func clearNoticeBySeq(seq: Int64): Unit { if (seq==this.noticeSeq) { this.clearNotice() } }
 	private func showRealtimeNotice(message: String): Bool {
-		if (message.size == 0) { return false }
-		if (this.realtimeNotice == message) { return false }
+		if (message.size==0) { return false }
+		if (this.realtimeNotice==message) { return false }
 		this.cancelNoticeTimers()
 		this.noticeSeq++
-		let localSeq = this.noticeSeq
-		this.noticeOpacityValue = Float64(1)
-		this.realtimeNotice = message
-		this.noticeFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { => this.fadeNotice(localSeq) }))
-		this.noticeTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearNoticeBySeq(localSeq) }))
+		let localSeq=this.noticeSeq
+		this.noticeOpacityValue=Float64(1)
+		this.realtimeNotice=message
+		this.noticeFadeTimer=Some(Timer.once(Duration.millisecond * 7500, { => this.fadeNotice(localSeq) }))
+		this.noticeTimer=Some(Timer.once(Duration.millisecond * 10000, { => this.clearNoticeBySeq(localSeq) }))
 		return true
 	}
 	private func pushRealtimeNotice(message: String): Unit { if (this.showRealtimeNotice(message)) { () } }
 	private func switchTab(index: Int64): Unit {
-		this.showPublishComposer = false
+		this.showPublishComposer=false
 		this.clearNotice()
-		if (index == 2) { this.applicationUpdateBadgeCount = 0 }
-		this.currentIndex = index
+		if (index==2) { this.applicationUpdateBadgeCount=0 }
+		this.currentIndex=index
 		this.globalRefreshCounter++
-		if (index == 3) {
+		if (index==3) {
 			this.backendService.refreshCurrentUser({ ok =>
 				this.globalRefreshCounter++
 			})
 		}
 	}
-	private func openPublishComposer(): Unit {
-		this.clearNotice(); this.showPublishComposer = true
-	}
-	private func finishPublishSuccess(): Unit {
-		this.clearNotice(); this.showPublishComposer = false; this.currentIndex = 1; this.notifyGlobalRefresh()
-	}
-	private func noticeOpacity(): Float64 {
-		return this.noticeOpacityValue
-	}
-	private func notifyGlobalRefresh(): Unit {
-		this.globalRefreshCounter++; this.refreshRemoteState()
-	}
+	private func openPublishComposer(): Unit { this.clearNotice(); this.showPublishComposer=true }
+	private func finishPublishSuccess(): Unit { this.clearNotice(); this.showPublishComposer=false; this.currentIndex=1; this.notifyGlobalRefresh() }
+	private func noticeOpacity(): Float64 { return this.noticeOpacityValue }
+	private func notifyGlobalRefresh(): Unit { this.globalRefreshCounter++; this.refreshRemoteState() }
 	private func refreshRemoteState(): Unit {
 		if (!this.isLogged) {
-			this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0
-			this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice()
+			this.pendingApplicationCount=0; this.applicationUpdateBadgeCount=0
+			this.jobsSnapshot=""; this.myApplicationSnapshot=""; this.clearNotice()
 			return
 		}
 		let userName = this.backendService.getCurrentUserName()
-		if (userName.size == 0) {
-			this.pendingApplicationCount = 0; this.jobsSnapshot = ""; this.myApplicationSnapshot = ""
+		if (userName.size==0) {
+			this.pendingApplicationCount=0; this.jobsSnapshot=""; this.myApplicationSnapshot=""
 			return
 		}
 		this.backendService.getAllJobs({ list: ArrayList<Job> =>
-			var count = 0; var snapshot = ""; var mySnapshot = ""
+			var count=0; var snapshot=""; var mySnapshot=""
 			for (job in list) {
 				snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
 				if (isPublisher(job, userName)) { count += countApplications(job, ApplicationStatus.pending) }
 				for (app in job.applications) {
 					snapshot += app.name + "-" + app.status + ";"
-					if (app.name == userName) {
+					if (app.name==userName) {
 						mySnapshot += job.id.toString() + ":" + app.status + ":" + job.recruited.toString() + "/"
 						+ job.totalQuota.toString() + "|"
 					}
 				}
 				snapshot += "|"
 			}
-			if (snapshot != this.jobsSnapshot) { this.globalRefreshCounter++ }
-			if (this.myApplicationSnapshot.size > 0 && mySnapshot != this.myApplicationSnapshot && this.currentIndex != 2) {
-				this.applicationUpdateBadgeCount = 1
+			if (snapshot!=this.jobsSnapshot) { this.globalRefreshCounter++ }
+			if (this.jobsSnapshot.size > 0 && count > this.pendingApplicationCount && this.currentIndex!=1) { this.pushRealtimeNotice("你有新的报名待处理") }
+			if (this.myApplicationSnapshot.size > 0 && mySnapshot!=this.myApplicationSnapshot && this.currentIndex!=2) {
+				this.applicationUpdateBadgeCount=1
 			}
-			this.jobsSnapshot = snapshot; this.myApplicationSnapshot = mySnapshot; this.pendingApplicationCount = count
+			this.jobsSnapshot=snapshot; this.myApplicationSnapshot=mySnapshot; this.pendingApplicationCount=count
 		})
 	}
 	private func startApplicationPolling(): Unit {
