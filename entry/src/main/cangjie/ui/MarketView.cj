@@ -13,8 +13,10 @@ public class MarketView {
 	var service: JobService
 	@Prop var globalRefreshCounter: Int64
 	var onGlobalRefresh: () -> Unit
+	@State var allJobs: ArrayList<Job>=ArrayList<Job>()
 	@State var jobs: ArrayList<Job>=ArrayList<Job>()
 	@State var selectedJob: Option<Job>=Option<Job>.None
+	@State var selectedType: String=TaskType.all
 	@State var isRefreshing: Bool=false
 	@State var message: String=""
 	@State var isError: Bool=false
@@ -69,19 +71,24 @@ public class MarketView {
 	private func syncLocalApplication(jobId: Int64, contact: String, applyMessage: String): Unit {
 		let userName=this.service.getCurrentUserName()
 		if (userName.size==0) { return }
-		for (job in this.jobs) {
+		for (job in this.allJobs) {
 			if (job.id==jobId && findApplication(job, userName).isNone()) {
 				job.applications.add(Application(userName, contactInfo: contact, status: ApplicationStatus.pending, applyMessage: applyMessage))
-				this.refreshTick++
+				this.applyFilter(); this.refreshTick++
 				return
 			}
 		}
 	}
+	private func applyFilter(): Unit {
+		let visible=ArrayList<Job>()
+		for (job in this.allJobs) {
+			if (job.status!=TaskStatus.expired && (this.selectedType==TaskType.all || job.taskType==this.selectedType)) { visible.add(job) }
+		}
+		this.jobs=visible
+	}
 	private func fetchData() {
 		this.service.getAllJobs({ list: ArrayList<Job> =>
-			let visible=ArrayList<Job>()
-			for (job in list) { if (job.status!=TaskStatus.expired) { visible.add(job) } }
-			this.jobs=visible; this.refreshTick++
+			this.allJobs=list; this.applyFilter(); this.refreshTick++
 			this.selectedJob=refreshSelectedJob(this.selectedJob, list)
 			if (list.size==0 && this.service.getLastError().size > 0) { this.finishRefresh(this.service.getLastError(), true) }
 			else if (this.isRefreshing) { this.finishRefresh("", false) }
@@ -102,6 +109,9 @@ public class MarketView {
 			} else {
 				Column() {
 					PageHero(title: "校园集市", subtitle: "找兼职、接任务、赚生活费")
+					Column() {
+						TaskTypeChips(selectedType: this.selectedType, onTypeChange: { value => this.selectedType=value; this.applyFilter() }, includeAll: true)
+					}.width(92.percent)
 					StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 					Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 						Column() {
