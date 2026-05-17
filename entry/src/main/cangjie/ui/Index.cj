@@ -26,6 +26,7 @@ class MainIndex {
 	@State var showPublishComposer: Bool=false
 	private var applicationPollTimer: Option<Timer>=Option<Timer>.None
 	private func pushRealtimeNotice(message: String): Unit { if (message.size > 0) { getUIContext().getPromptAction().showToast(ShowToastOptions(message: message, duration: 2500, bottom: 72.percent, showMode: ToastShowMode.TopMost)) } }
+	private func showApplicationNotice(): Unit { getUIContext().getPromptAction().showToast(ShowToastOptions(message: "有新的报名待处理，请及时审核", duration: 3000, bottom: 78.percent, showMode: ToastShowMode.TopMost, backgroundColor: Color(0xFFD8395A), textColor: Color(0xFFFFFFFF), backgroundBlurStyle: BlurStyle.None)) }
 	private func switchTab(index: Int64): Unit {
 		this.showPublishComposer=false
 		if (index==2) { this.applicationUpdateBadgeCount=0 }
@@ -66,7 +67,7 @@ class MainIndex {
 				snapshot += "|"
 			}
 			if (snapshot!=this.jobsSnapshot) { this.globalRefreshCounter++ }
-			if (this.jobsSnapshot.size > 0 && count > this.pendingApplicationCount && this.currentIndex!=1) { this.pushRealtimeNotice("你有新的报名待处理") }
+			if (this.jobsSnapshot.size > 0 && count > this.pendingApplicationCount && this.currentIndex!=1) { this.showApplicationNotice() }
 			if (this.myApplicationSnapshot.size > 0 && mySnapshot!=this.myApplicationSnapshot && this.currentIndex!=2) {
 				this.applicationUpdateBadgeCount=1
 			}
