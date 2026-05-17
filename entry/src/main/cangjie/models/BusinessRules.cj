@@ -74,15 +74,6 @@ public func canApply(job: Job, userName: String): Bool {
 	return userName.size > 0 && !isPublisher(job, userName) && findApplication(job, userName).isNone() &&
 		job.recruited < job.totalQuota && job.status != TaskStatus.inProgress
 }
-public func hasKeyword(job: Job, keyword: String): Bool {
-	let value = keyword.trimAscii();
-	if (value.size == 0) { return true }
-	return job.title.indexOf(value).isSome() || job.desc.indexOf(value).isSome() ||
-		job.location.indexOf(value).isSome() || job.publisherName.indexOf(value).isSome()
-}
-public func matchesTaskType(job: Job, selectedType: String): Bool {
-	return selectedType == TaskType.all || job.taskType == selectedType
-}
 public func countApplications(job: Job, status: String): Int64 {
 	var count: Int64 = 0;
 	for (app in job.applications) {

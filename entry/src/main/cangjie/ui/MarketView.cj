@@ -14,10 +14,7 @@ public class MarketView {
 	@Prop var globalRefreshCounter: Int64
 	var onGlobalRefresh: () -> Unit
 	@State var jobs: ArrayList<Job> = ArrayList<Job>()
-	@State var visibleJobs: ArrayList<Job> = ArrayList<Job>()
 	@State var selectedJob: Option<Job> = Option<Job>.None
-	@State var keyword: String = ""
-	@State var selectedType: String = TaskType.all
 	@State var isRefreshing: Bool = false
 	@State var message: String = ""
 	@State var isError: Bool = false
@@ -69,13 +66,6 @@ public class MarketView {
 		if (this.isRefreshing) { this.isRefreshing = false }
 		if (error) { this.showMessage(text, true) }
 	}
-	private func applyFilter(): Unit {
-		let filtered = ArrayList<Job>()
-		for (job in this.jobs) {
-			if (hasKeyword(job, this.keyword) && matchesTaskType(job, this.selectedType)) { filtered.add(job) }
-		}
-		this.visibleJobs = filtered
-	}
 	private func syncLocalApplication(jobId: Int64, contact: String, applyMessage: String): Unit {
 		let userName = this.service.getCurrentUserName()
 		if (userName.size == 0) { return }
@@ -83,14 +73,14 @@ public class MarketView {
 			if (job.id == jobId && findApplication(job, userName).isNone()) {
 				job.applications.add(Application(userName, contactInfo: contact,
 					status: ApplicationStatus.pending, applyMessage: applyMessage))
-				this.applyFilter(); this.refreshTick++
+				this.refreshTick++
 				return
 			}
 		}
 	}
 	private func fetchData() {
 		this.service.getAllJobs({ list: ArrayList<Job> =>
-			this.jobs = list; this.applyFilter(); this.refreshTick++
+			this.jobs = list; this.refreshTick++
 			this.selectedJob = refreshSelectedJob(this.selectedJob, list)
 			if (list.size == 0 && this.service.getLastError().size > 0) { this.finishRefresh(this.service.getLastError(), true) }
 			else if (this.isRefreshing) { this.finishRefresh("", false) }
@@ -117,22 +107,15 @@ public class MarketView {
 			} else {
 				Column() {
 					PageHero(title: "校园集市", subtitle: "找兼职、接任务、赚生活费")
-					Column() {
-						SearchFilterBar(
-							keyword: this.keyword, selectedType: this.selectedType,
-							onKeywordChange: { value: String =>this.keyword = value; this.applyFilter() },
-							onTypeChange: { value: String => this.selectedType = value; this.applyFilter() }
-						)
-					}.width(92.percent).margin(bottom: 12)
 					StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
 					Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 						Column() {
 							Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
-							if (this.visibleJobs.size == 0) {
-								EmptyStateView(text: "换个关键词或分类试试，新的校园任务会显示在这里。")
+							if (this.jobs.size == 0) {
+								EmptyStateView(text: "新的校园任务会显示在这里。")
 							} else {
 								List(space: 14) {
-									ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
+									ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
 										ListItem() { TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),
 											refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) })
 										}

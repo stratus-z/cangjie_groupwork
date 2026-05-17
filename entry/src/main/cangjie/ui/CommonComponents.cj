@@ -229,22 +229,6 @@ public class TaskTypeChips {
 	}
 }
 @Component
-public class SearchFilterBar {
-	var keyword: String
-	@Prop var selectedType: String
-	var onKeywordChange: (String) -> Unit
-	var onTypeChange: (String) -> Unit
-	func build() {
-		Column() {
-			TextInput(placeholder: "搜索任务、地点、发布者", text: this.keyword).height(44)
-				.backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_PILL).onChange({
-					value: String => this.onKeywordChange(value)
-				}).width(100.percent)
-			TaskTypeChips(selectedType: this.selectedType, onTypeChange: this.onTypeChange, includeAll: true, topMargin: 12)
-		}.width(100.percent)
-	}
-}
-@Component
 public class StatusFilterBar {
 	@Prop var selectedStatus: String
 	var onStatusChange: (String) -> Unit
