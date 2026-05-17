@@ -19,6 +19,7 @@ class MainIndex {
 	@State var isLogged: Bool=false
 	@State var globalRefreshCounter: Int64=0
 	@State var pendingApplicationCount: Int64=0
+	@State var expiredPublishCount: Int64=0
 	@State var applicationUpdateBadgeCount: Int64=0
 	@State var applicationPollSeq: Int64=0
 	@State var jobsSnapshot: String=""
@@ -27,6 +28,7 @@ class MainIndex {
 	private var applicationPollTimer: Option<Timer>=Option<Timer>.None
 	private func pushRealtimeNotice(message: String): Unit { if (message.size > 0) { getUIContext().getPromptAction().showToast(ShowToastOptions(message: message, duration: 2500, bottom: 72.percent, showMode: ToastShowMode.TopMost)) } }
 	private func showApplicationNotice(): Unit { getUIContext().getPromptAction().showToast(ShowToastOptions(message: "有新的报名待处理，请及时审核", duration: 3000, bottom: 78.percent, showMode: ToastShowMode.TopMost, backgroundColor: Color(0xFFD8395A), textColor: Color(0xFFFFFFFF), backgroundBlurStyle: BlurStyle.None)) }
+	private func showExpiryNotice(): Unit { getUIContext().getPromptAction().showToast(ShowToastOptions(message: "有任务已过截止时间，可在我的发布中查看", duration: 3000, bottom: 78.percent, showMode: ToastShowMode.TopMost, backgroundColor: UI_COLOR_PRIMARY, textColor: Color(0xFFFFFFFF), backgroundBlurStyle: BlurStyle.None)) }
 	private func switchTab(index: Int64): Unit {
 		this.showPublishComposer=false
 		if (index==2) { this.applicationUpdateBadgeCount=0 }
@@ -43,7 +45,7 @@ class MainIndex {
 	private func notifyGlobalRefresh(): Unit { this.globalRefreshCounter++; this.refreshRemoteState() }
 	private func refreshRemoteState(): Unit {
 		if (!this.isLogged) {
-			this.pendingApplicationCount=0; this.applicationUpdateBadgeCount=0
+			this.pendingApplicationCount=0; this.expiredPublishCount=0; this.applicationUpdateBadgeCount=0
 			this.jobsSnapshot=""; this.myApplicationSnapshot=""
 			return
 		}
@@ -53,10 +55,13 @@ class MainIndex {
 			return
 		}
 		this.backendService.getAllJobs({ list: ArrayList<Job> =>
-			var count=0; var snapshot=""; var mySnapshot=""
+			var count=0; var expiredCount=0; var snapshot=""; var mySnapshot=""
 			for (job in list) {
-				snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
-				if (isPublisher(job, userName)) { count += countApplications(job, ApplicationStatus.pending) }
+				snapshot += job.id.toString() + ":" + job.status + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
+				if (isPublisher(job, userName)) {
+					count += countApplications(job, ApplicationStatus.pending)
+					if (job.status==TaskStatus.expired) { expiredCount++ }
+				}
 				for (app in job.applications) {
 					snapshot += app.name + "-" + app.status + ";"
 					if (app.name==userName) {
@@ -68,10 +73,11 @@ class MainIndex {
 			}
 			if (snapshot!=this.jobsSnapshot) { this.globalRefreshCounter++ }
 			if (this.jobsSnapshot.size > 0 && count > this.pendingApplicationCount && this.currentIndex!=1) { this.showApplicationNotice() }
+			if (this.jobsSnapshot.size > 0 && expiredCount > this.expiredPublishCount && this.currentIndex!=1) { this.showExpiryNotice() }
 			if (this.myApplicationSnapshot.size > 0 && mySnapshot!=this.myApplicationSnapshot && this.currentIndex!=2) {
 				this.applicationUpdateBadgeCount=1
 			}
-			this.jobsSnapshot=snapshot; this.myApplicationSnapshot=mySnapshot; this.pendingApplicationCount=count
+			this.jobsSnapshot=snapshot; this.myApplicationSnapshot=mySnapshot; this.pendingApplicationCount=count; this.expiredPublishCount=expiredCount
 		})
 	}
 	private func startApplicationPolling(): Unit {
@@ -121,7 +127,7 @@ class MainIndex {
 						} else {
 							ProfileView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter, onLogout: { =>
 									this.isLogged = false; this.currentIndex = 0; this.showPublishComposer = false
-									this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0
+									this.pendingApplicationCount = 0; this.expiredPublishCount = 0; this.applicationUpdateBadgeCount = 0
 									this.jobsSnapshot = ""; this.myApplicationSnapshot = ""
 									this.stopApplicationPolling()
 								}

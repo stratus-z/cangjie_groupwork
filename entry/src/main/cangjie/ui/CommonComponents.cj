@@ -8,21 +8,23 @@ import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.models.*
 public func statusBgColor(status: String): Color {
-	if (status == TaskStatus.recruiting) { return UI_COLOR_PRIMARY_SOFT }
-	if (status == TaskStatus.reviewing || status == ApplicationStatus.pending) { return UI_COLOR_WARNING_SOFT }
-	if (status == ApplicationStatus.approved || status == TaskStatus.inProgress) { return UI_COLOR_SUCCESS_SOFT }
-	if (status == ApplicationStatus.rejected) { return UI_COLOR_DANGER_SOFT }
+	if (status==TaskStatus.recruiting) { return UI_COLOR_PRIMARY_SOFT }
+	if (status==TaskStatus.reviewing || status==ApplicationStatus.pending) { return UI_COLOR_WARNING_SOFT }
+	if (status==ApplicationStatus.approved || status==TaskStatus.inProgress) { return UI_COLOR_SUCCESS_SOFT }
+	if (status==TaskStatus.expired) { return UI_COLOR_PRIMARY_SOFT }
+	if (status==ApplicationStatus.rejected) { return UI_COLOR_DANGER_SOFT }
 	return Color(0xFFF0F2F6)
 }
 public func statusFontColor(status: String): Color {
-	if (status == TaskStatus.recruiting) { return UI_COLOR_PRIMARY }
-	if (status == TaskStatus.reviewing || status == ApplicationStatus.pending) { return UI_COLOR_WARNING }
-	if (status == ApplicationStatus.approved || status == TaskStatus.inProgress) { return UI_COLOR_SUCCESS }
-	if (status == ApplicationStatus.rejected) { return UI_COLOR_DANGER }
+	if (status==TaskStatus.recruiting) { return UI_COLOR_PRIMARY }
+	if (status==TaskStatus.reviewing || status==ApplicationStatus.pending) { return UI_COLOR_WARNING }
+	if (status==ApplicationStatus.approved || status==TaskStatus.inProgress) { return UI_COLOR_SUCCESS }
+	if (status==TaskStatus.expired) { return UI_COLOR_PRIMARY }
+	if (status==ApplicationStatus.rejected) { return UI_COLOR_DANGER }
 	return UI_COLOR_TEXT_SECONDARY
 }
 public func readableStatus(status: String): String {
-	if (status == TaskStatus.recruiting || status == TaskStatus.reviewing || status == TaskStatus.inProgress) {
+	if (status==TaskStatus.recruiting || status==TaskStatus.reviewing || status==TaskStatus.inProgress) {
 		return TaskStatus.label(status)
 	}
 	return ApplicationStatus.label(status)
@@ -30,29 +32,29 @@ public func readableStatus(status: String): String {
 @Component
 public class StatusTag {
 	@Prop var status: String
-	var text: String = ""
+	var text: String=""
 	func build() { Row() { UiText(text: if (this.text.size > 0) { this.text } else { readableStatus(this.status) }, size: UI_FONT_SIZE_CAPTION, medium: true, color: statusFontColor(this.status)) }.padding(top: 5, bottom: 5, left: 10, right: 10).backgroundColor(statusBgColor(this.status)).borderRadius(UI_RADIUS_PILL)
 	}
 }
 @Component
 public class MoneyText {
 	@Prop var amount: Int64
-	var size: Int64 = UI_FONT_SIZE_MONEY
+	var size: Int64=UI_FONT_SIZE_MONEY
 	func build() { UiText(text: "￥" + this.amount.toString(), size: this.size, bold: true, color: UI_COLOR_WARNING)
 	}
 }
 @Component
 public class UiText {
 	@Prop var text: String
-	var size: Int64 = UI_FONT_SIZE_BODY
-	var color: Color = UI_COLOR_TEXT_MAIN
-	var bold: Bool = false
-	var medium: Bool = false
-	var lines: Int32 = 0
-	var top: Int64 = 0
-	var bottom: Int64 = 0
-	var left: Int64 = 0
-	var right: Int64 = 0
+	var size: Int64=UI_FONT_SIZE_BODY
+	var color: Color=UI_COLOR_TEXT_MAIN
+	var bold: Bool=false
+	var medium: Bool=false
+	var lines: Int32=0
+	var top: Int64=0
+	var bottom: Int64=0
+	var left: Int64=0
+	var right: Int64=0
 	func build() {
 		if (this.lines > 0) {
 			Text(this.text).fontSize(this.size).fontWeight(if (this.bold) { FontWeight.Bold }
@@ -71,7 +73,7 @@ public class UiText {
 public class StatusMessageView {
 	@Prop var message: String
 	@Prop var isError: Bool
-	var opacityValue: Float64 = Float64(1)
+	var opacityValue: Float64=Float64(1)
 	func build() {
 		if (this.message.size > 0) {
 			Row() { UiText(text: this.message, size: UI_FONT_SIZE_HINT, medium: true, color: if (this.isError) { UI_COLOR_DANGER } else { UI_COLOR_SUCCESS }
@@ -81,9 +83,9 @@ public class StatusMessageView {
 	}
 }
 public class TimedMessageController {
-	private var messageSeq: Int64 = 0
-	private var messageTimer: Option<Timer> = Option<Timer>.None
-	private var messageFadeTimer: Option<Timer> = Option<Timer>.None
+	private var messageSeq: Int64=0
+	private var messageTimer: Option<Timer>=Option<Timer>.None
+	private var messageFadeTimer: Option<Timer>=Option<Timer>.None
 	private func cancelTimers(): Unit {
 		match (this.messageTimer) {
 			case Some(timer) => timer.cancel()
@@ -99,21 +101,21 @@ public class TimedMessageController {
 		this.messageSeq++
 		if (!error) {
 			applyState("", false, Float64(1))
-			this.messageTimer = Option<Timer>.None
-			this.messageFadeTimer = Option<Timer>.None
+			this.messageTimer=Option<Timer>.None
+			this.messageFadeTimer=Option<Timer>.None
 			return
 		}
 		applyState(text, error, Float64(1))
 		if (text.size > 0) {
-			let localSeq = this.messageSeq
-			this.messageFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { =>
-				if (localSeq == this.messageSeq) { applyState(text, error, Float64(0.35)) }
+			let localSeq=this.messageSeq
+			this.messageFadeTimer=Some(Timer.once(Duration.millisecond * 7500, { =>
+				if (localSeq==this.messageSeq) { applyState(text, error, Float64(0.35)) }
 			}))
-			this.messageTimer = Some(Timer.once(Duration.millisecond * 10000, { =>
-				if (localSeq == this.messageSeq) {
+			this.messageTimer=Some(Timer.once(Duration.millisecond * 10000, { =>
+				if (localSeq==this.messageSeq) {
 					applyState("", false, Float64(1))
-					this.messageTimer = Option<Timer>.None
-					this.messageFadeTimer = Option<Timer>.None
+					this.messageTimer=Option<Timer>.None
+					this.messageFadeTimer=Option<Timer>.None
 				}
 			}))
 		}
@@ -122,7 +124,7 @@ public class TimedMessageController {
 @Component
 public class SectionCard {
 	var title: String
-	var subtitle: String = ""
+	var subtitle: String=""
 	func build() {
 		Column() { UiText(text: this.title, size: UI_FONT_SIZE_SECTION, bold: true)
 		if (this.subtitle.size > 0) { UiText(text: this.subtitle, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 4
@@ -133,8 +135,8 @@ public class SectionCard {
 public class PageHero {
 	var title: String
 	var subtitle: String
-	var tagStatus: String = TaskStatus.recruiting
-	var tagText: String = ""
+	var tagStatus: String=TaskStatus.recruiting
+	var tagText: String=""
 	func build() { Column() {
 		Row() {
 			Column() {
@@ -149,8 +151,8 @@ public class PageHero {
 @Component
 public class EmptyStateView {
 	var text: String
-	var actionText: String = ""
-	var onAction: () -> Unit = { => () }
+	var actionText: String=""
+	var onAction: () -> Unit={ => () }
 	func build() {
 		Column() {
 			UiText(text: "暂无内容", size: UI_FONT_SIZE_SECTION, bold: true)
@@ -162,7 +164,7 @@ public class EmptyStateView {
 }
 @Component
 public class ListSpacer {
-	var heightValue: Int64 = 110
+	var heightValue: Int64=110
 	func build() { Row() {}.height(this.heightValue) }
 }
 @Component
@@ -173,12 +175,12 @@ public class FilterChip {
 	var onTypeChange: (String) -> Unit
 	func build() {
 		Row() {
-			Text(this.label).fontSize(UI_FONT_SIZE_HINT).fontWeight(if (this.selectedType == this.value) { FontWeight.Bold }
+			Text(this.label).fontSize(UI_FONT_SIZE_HINT).fontWeight(if (this.selectedType==this.value) { FontWeight.Bold }
 				else { FontWeight.Normal }
-			).fontColor(if (this.selectedType == this.value) { UI_COLOR_PRIMARY }
+			).fontColor(if (this.selectedType==this.value) { UI_COLOR_PRIMARY }
 				else { UI_COLOR_TEXT_SECONDARY }
 			)
-		}.height(34).padding(left: 13, right: 13).backgroundColor(if (this.selectedType == this.value) { UI_COLOR_PRIMARY_SOFT }
+		}.height(34).padding(left: 13, right: 13).backgroundColor(if (this.selectedType==this.value) { UI_COLOR_PRIMARY_SOFT }
 			else { UI_COLOR_CARD_BG }
 		).borderRadius(UI_RADIUS_PILL).onClick({ _: ClickEvent => this.onTypeChange(this.value) }) }
 }
@@ -186,8 +188,8 @@ public class FilterChip {
 public class TaskTypeChips {
 	@Prop var selectedType: String
 	var onTypeChange: (String) -> Unit
-	var includeAll: Bool = false
-	var topMargin: Int64 = 0
+	var includeAll: Bool=false
+	var topMargin: Int64=0
 	func build() {
 		Scroll() {
 			Row() {
@@ -212,6 +214,7 @@ public class StatusFilterBar {
 				FilterChip(label: "招募中", value: TaskStatus.recruiting, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
 				FilterChip(label: "待审核", value: TaskStatus.reviewing, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
 				FilterChip(label: "进行中", value: TaskStatus.inProgress, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "已过期", value: TaskStatus.expired, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
 			}.height(42)
 		}.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width(100.percent)
 	}
@@ -251,10 +254,10 @@ public class UserBriefCard {
 @Component
 public class ActionBar {
 	var primaryText: String
-	var secondaryText: String = ""
-	var enabled: Bool = true
+	var secondaryText: String=""
+	var enabled: Bool=true
 	var onPrimary: () -> Unit
-	var onSecondary: () -> Unit = { => () }
+	var onSecondary: () -> Unit={ => () }
 	func build() {
 		Row() {
 			if (this.secondaryText.size > 0) {
@@ -270,16 +273,16 @@ public class ActionBar {
 public class AppButton {
 	@Prop var text: String
 	@Prop var bg: Color
-	var fg: Color = Color(0xFFFFFFFF)
-	var heightValue: Int64 = 34
-	var radius: Int64 = UI_RADIUS_PILL
-	var enabled: Bool = true
-	var widthValue: Int64 = 0
-	var percentWidth: Int64 = 0
-	var weight: Int32 = 0
-	var marginRight: Int64 = 0
-	var marginTop: Int64 = 0
-	var marginBottom: Int64 = 0
+	var fg: Color=Color(0xFFFFFFFF)
+	var heightValue: Int64=34
+	var radius: Int64=UI_RADIUS_PILL
+	var enabled: Bool=true
+	var widthValue: Int64=0
+	var percentWidth: Int64=0
+	var weight: Int32=0
+	var marginRight: Int64=0
+	var marginTop: Int64=0
+	var marginBottom: Int64=0
 	var onClick: () -> Unit
 	func build() {
 		if (this.weight > 0) {
@@ -327,8 +330,8 @@ public class ConfirmDialog {
 public class CommonTextInput {
 	var label: String
 	var textValue: String
-	var placeholderText: String = ""
-	var isPassword: Bool = false
+	var placeholderText: String=""
+	var isPassword: Bool=false
 	var onTextChange: (String) -> Unit
 	func build() {
 		Column() {

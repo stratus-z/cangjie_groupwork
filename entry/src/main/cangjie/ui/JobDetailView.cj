@@ -10,17 +10,18 @@ public class JobDetailView {
 	var currentUserName: String
 	var onBack: () -> Unit
 	var onApply: (Int64, String, String) -> Unit
-	@State var applyContact: String = ""
-	@State var applyMessage: String = ""
-	@State var applyError: String = ""
-	@State var submitting: Bool = false
+	@State var applyContact: String=""
+	@State var applyMessage: String=""
+	@State var applyError: String=""
+	@State var submitting: Bool=false
 	private func currentApplyStatus(): String {
 		return applicationStatusOf(this.job, this.currentUserName)
 	}
 	private func primaryText(): String {
 		if (isPublisher(this.job, this.currentUserName)) { return "进入管理" }
-		let status = this.currentApplyStatus()
+		let status=this.currentApplyStatus()
 		if (status.size > 0) { return ApplicationStatus.label(status) }
+		if (this.job.status==TaskStatus.expired) { return "已过期" }
 		if (this.job.recruited >= this.job.totalQuota) { return "名额已满" }
 		return if (this.submitting) { "提交中..." } else { "立即报名" }
 	}
@@ -60,16 +61,19 @@ public class JobDetailView {
 							UiText(text: this.job.remark, size: UI_FONT_SIZE_BODY, color: UI_COLOR_TEXT_SECONDARY, top: 10)
 						}.alignItems(HorizontalAlign.Start).width(92.percent).padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).margin(top: 14)
 					}
-					if (!isPublisher(this.job, this.currentUserName) && this.currentApplyStatus().size == 0) {
+					if (!isPublisher(this.job, this.currentUserName) && this.currentApplyStatus().size==0) {
 						Column() {
 							UiText(text: "报名联系方式", size: UI_FONT_SIZE_SECTION, bold: true)
 							TextInput(placeholder: "手机号 / 微信号 / 校园邮箱", text: this.applyContact).height(46).backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).margin(top: 12).onChange({ value: String =>
-									this.applyContact = value
-									this.applyError = ""
+									this.applyContact=value
+									this.applyError=""
 								})
 							TextArea(placeholder: "可选：简单说明你的时间、经验或备注", text: this.applyMessage).height(78).backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).margin(top: 10).onChange({ value: String =>
-									this.applyMessage = value
+									this.applyMessage=value
 								})
+							if (this.job.status==TaskStatus.expired) {
+								UiText(text: "任务已过截止时间，无法继续报名", size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_PRIMARY, top: 8)
+							}
 							if (this.applyError.size > 0) {
 								UiText(text: this.applyError, size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_ERROR, top: 8)
 							}
@@ -79,11 +83,11 @@ public class JobDetailView {
 				}.width(100.percent).alignItems(HorizontalAlign.Center)
 			}.width(100.percent).height(100.percent)
 			ActionBar(primaryText: this.primaryText(), secondaryText: "返回", enabled: canApply(this.job, this.currentUserName) && !this.submitting, onPrimary: { =>
-					if (this.applyContact.trimAscii().size == 0) {
-						this.applyError = "请先填写报名联系方式"
+					if (this.applyContact.trimAscii().size==0) {
+						this.applyError="请先填写报名联系方式"
 						return
 					}
-					this.submitting = true
+					this.submitting=true
 					this.onApply(this.job.id, this.applyContact, this.applyMessage.trimAscii())
 				}, onSecondary: this.onBack
 			)

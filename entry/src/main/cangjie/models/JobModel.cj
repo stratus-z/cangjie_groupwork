@@ -18,9 +18,10 @@ public class TaskStatus {
 	public static let recruiting: String = "recruiting"
 	public static let reviewing: String = "reviewing"
 	public static let inProgress: String = "in_progress"
+	public static let expired: String = "expired"
 	public static func label(value: String): String {
 		match (value) {
-			case "reviewing" => return "待审核"; case "in_progress" => return "进行中"; case _ => return "招募中"
+			case "reviewing" => return "待审核"; case "in_progress" => return "进行中"; case "expired" => return "已过期"; case _ => return "招募中"
 		}
 	}
 }

@@ -1,11 +1,11 @@
 package ohos_app_cangjie_entry.models
 import std.collection.ArrayList
 public func isPublisher(job: Job, userName: String): Bool {
-	return userName.size > 0 && job.publisherName == userName
+	return userName.size > 0 && job.publisherName==userName
 }
 public func findJobById(list: ArrayList<Job>, jobId: Int64): Option<Job> {
 	for (job in list) {
-		if (job.id == jobId) { return Some(job) }
+		if (job.id==jobId) { return Some(job) }
 	}
 	return None
 }
@@ -20,9 +20,9 @@ public func refreshSelectedJob(selectedJob: Option<Job>, list: ArrayList<Job>): 
 	}
 }
 public func findApplication(job: Job, userName: String): Option<Application> {
-	if (userName.size == 0) { return None }
+	if (userName.size==0) { return None }
 	for (app in job.applications) {
-		if (app.name == userName) { return Some(app) }
+		if (app.name==userName) { return Some(app) }
 	}
 	return None
 }
@@ -43,7 +43,7 @@ public func jobsAppliedByUser(list: ArrayList<Job>, userName: String): ArrayList
 public func jobsMatchingPublishStatus(list: ArrayList<Job>, selectedStatus: String): ArrayList<Job> {
 	let result = ArrayList<Job>()
 	for (job in list) {
-		if (selectedStatus == TaskType.all || statusForJob(job) == selectedStatus) { result.add(job) }
+		if (selectedStatus==TaskType.all || statusForJob(job)==selectedStatus) { result.add(job) }
 	}
 	return result
 }
@@ -51,13 +51,13 @@ public func jobsMatchingApplicationStatus(list: ArrayList<Job>, selectedStatus: 
 	let result = ArrayList<Job>()
 	for (job in list) {
 		let status = applicationStatusOf(job, userName)
-		if (selectedStatus == TaskType.all || status == selectedStatus) { result.add(job) }
+		if (selectedStatus==TaskType.all || status==selectedStatus) { result.add(job) }
 	}
 	return result
 }
 public func countUserJobStats(list: ArrayList<Job>, userName: String): (Int64, Int64) {
-	var published: Int64 = 0
-	var applied: Int64 = 0
+	var published: Int64=0
+	var applied: Int64=0
 	for (job in list) {
 		if (isPublisher(job, userName)) { published++ }
 		if (findApplication(job, userName).isSome()) { applied++ }
@@ -72,16 +72,17 @@ public func applicationStatusOf(job: Job, userName: String): String {
 }
 public func canApply(job: Job, userName: String): Bool {
 	return userName.size > 0 && !isPublisher(job, userName) && findApplication(job, userName).isNone() &&
-		job.recruited < job.totalQuota && job.status != TaskStatus.inProgress
+		job.recruited < job.totalQuota && job.status!=TaskStatus.inProgress && job.status!=TaskStatus.expired
 }
 public func countApplications(job: Job, status: String): Int64 {
-	var count: Int64 = 0;
+	var count: Int64=0;
 	for (app in job.applications) {
-		if (app.status == status) { count++ }
+		if (app.status==status) { count++ }
 	}
 	return count
 }
 public func statusForJob(job: Job): String {
+	if (job.status==TaskStatus.expired) { return TaskStatus.expired }
 	if (job.recruited >= job.totalQuota) { return TaskStatus.inProgress }
 	if (countApplications(job, ApplicationStatus.pending) > 0) { return TaskStatus.reviewing }
 	return TaskStatus.recruiting

@@ -116,6 +116,7 @@ public func currentUser(headers: HashMap<String, String>): (String, String) {
 	return (status, respBody.toString())
 }
 public func getJobs(): (String, String) {
+	refreshExpiredJobs()
 	let respBody = JsonObject()
 	let jobsJson = JsonArray()
 	for (job in jobs) {
@@ -152,6 +153,7 @@ public func getJobs(): (String, String) {
 	return ("200 OK", respBody.toString())
 }
 public func apply(headers: HashMap<String, String>, body: String): (String, String) {
+	refreshExpiredJobs()
 	var status: String = ""
 	let respBody = JsonObject()
 	let (token, hasToken) = tokenOrError(headers, respBody)
@@ -179,6 +181,10 @@ public func apply(headers: HashMap<String, String>, body: String): (String, Stri
 				if (alreadyApplied) {
 					status = "409 Conflict"
 					putMessage(respBody, "already applied")
+				}
+				else if (job.status == "expired") {
+					status = "401 Unauthorized"
+					putMessage(respBody, "job expired")
 				}
 				else if (job.recruited >= job.totalQuota) {
 					status = "401 Unauthorized"
