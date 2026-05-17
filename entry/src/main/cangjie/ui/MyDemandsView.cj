@@ -101,7 +101,7 @@ public class MyDemandsView {
 												)
 											}.width(100.percent).margin(top: 8)
 										}}
-									})
+									}, keyGenerator: { job: Job, index: Int64 => return job.id.toString() })
 									ListItem() { ListSpacer() }
 								}.width(92.percent).layoutWeight(1)
 							}

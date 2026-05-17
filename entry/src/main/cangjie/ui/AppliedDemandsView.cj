@@ -79,7 +79,7 @@ public class AppliedDemandsView {
 										AppliedTaskRecord(job: job, currentUserName: this.service.getCurrentUserName(), refreshTick: this.refreshTick, onOpen: { => this.selectedJob = Some(job) }
 										)
 									}
-								})
+								}, keyGenerator: { job: Job, index: Int64 => return job.id.toString() })
 								ListItem() { ListSpacer() }
 							}.width(92.percent).layoutWeight(1)
 						}

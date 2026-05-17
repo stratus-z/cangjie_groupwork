@@ -113,7 +113,7 @@ public class MarketView {
 									ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
 										ListItem() { TaskCard(job: job, currentUserName: this.service.getCurrentUserName(), refreshTick: this.refreshTick, onCardClick: { => this.selectedJob=Some(job) })
 										}
-									})
+									}, keyGenerator: { job: Job, index: Int64 => return job.id.toString() })
 									ListItem() { ListSpacer() }
 								}.width(92.percent).layoutWeight(1).padding(bottom: 16)
 							}
