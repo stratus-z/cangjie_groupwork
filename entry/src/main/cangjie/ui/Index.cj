@@ -4,6 +4,8 @@ import ohos.arkui.component.*
 import ohos.arkui.component.common.ClickEvent
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
+import kit.ArkUI.*
+import ohos.arkui.ui_context.*
 import std.collection.ArrayList
 import std.sync.*
 import std.time.*
@@ -18,51 +20,14 @@ class MainIndex {
 	@State var globalRefreshCounter: Int64=0
 	@State var pendingApplicationCount: Int64=0
 	@State var applicationUpdateBadgeCount: Int64=0
-	@State var realtimeNotice: String=""
-	@State var noticeSeq: Int64=0
-	@State var noticeOpacityValue: Float64=Float64(1)
 	@State var applicationPollSeq: Int64=0
 	@State var jobsSnapshot: String=""
 	@State var myApplicationSnapshot: String=""
 	@State var showPublishComposer: Bool=false
-	private var noticeTimer: Option<Timer>=Option<Timer>.None
-	private var noticeFadeTimer: Option<Timer>=Option<Timer>.None
 	private var applicationPollTimer: Option<Timer>=Option<Timer>.None
-	private func cancelNoticeTimers(): Unit {
-		match (this.noticeTimer) {
-			case Some(timer) => timer.cancel()
-			case None => ()
-		}
-		match (this.noticeFadeTimer) {
-			case Some(timer) => timer.cancel()
-			case None => ()
-		}
-		this.noticeTimer=Option<Timer>.None
-		this.noticeFadeTimer=Option<Timer>.None
-	}
-	private func clearNotice(): Unit {
-		this.cancelNoticeTimers()
-		this.realtimeNotice=""
-		this.noticeOpacityValue=Float64(1)
-	}
-	private func fadeNotice(seq: Int64): Unit { if (seq==this.noticeSeq) { this.noticeOpacityValue=Float64(0.35) } }
-	private func clearNoticeBySeq(seq: Int64): Unit { if (seq==this.noticeSeq) { this.clearNotice() } }
-	private func showRealtimeNotice(message: String): Bool {
-		if (message.size==0) { return false }
-		if (this.realtimeNotice==message) { return false }
-		this.cancelNoticeTimers()
-		this.noticeSeq++
-		let localSeq=this.noticeSeq
-		this.noticeOpacityValue=Float64(1)
-		this.realtimeNotice=message
-		this.noticeFadeTimer=Some(Timer.once(Duration.millisecond * 7500, { => this.fadeNotice(localSeq) }))
-		this.noticeTimer=Some(Timer.once(Duration.millisecond * 10000, { => this.clearNoticeBySeq(localSeq) }))
-		return true
-	}
-	private func pushRealtimeNotice(message: String): Unit { if (this.showRealtimeNotice(message)) { () } }
+	private func pushRealtimeNotice(message: String): Unit { if (message.size > 0) { getUIContext().getPromptAction().showToast(ShowToastOptions(message: message, duration: 2500, bottom: 72.percent, showMode: ToastShowMode.TopMost)) } }
 	private func switchTab(index: Int64): Unit {
 		this.showPublishComposer=false
-		this.clearNotice()
 		if (index==2) { this.applicationUpdateBadgeCount=0 }
 		this.currentIndex=index
 		this.globalRefreshCounter++
@@ -72,14 +37,13 @@ class MainIndex {
 			})
 		}
 	}
-	private func openPublishComposer(): Unit { this.clearNotice(); this.showPublishComposer=true }
-	private func finishPublishSuccess(): Unit { this.clearNotice(); this.showPublishComposer=false; this.currentIndex=1; this.notifyGlobalRefresh() }
-	private func noticeOpacity(): Float64 { return this.noticeOpacityValue }
+	private func openPublishComposer(): Unit { this.showPublishComposer=true }
+	private func finishPublishSuccess(): Unit { this.showPublishComposer=false; this.currentIndex=1; this.notifyGlobalRefresh() }
 	private func notifyGlobalRefresh(): Unit { this.globalRefreshCounter++; this.refreshRemoteState() }
 	private func refreshRemoteState(): Unit {
 		if (!this.isLogged) {
 			this.pendingApplicationCount=0; this.applicationUpdateBadgeCount=0
-			this.jobsSnapshot=""; this.myApplicationSnapshot=""; this.clearNotice()
+			this.jobsSnapshot=""; this.myApplicationSnapshot=""
 			return
 		}
 		let userName = this.backendService.getCurrentUserName()
@@ -157,7 +121,7 @@ class MainIndex {
 							ProfileView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter, onLogout: { =>
 									this.isLogged = false; this.currentIndex = 0; this.showPublishComposer = false
 									this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0
-									this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice()
+									this.jobsSnapshot = ""; this.myApplicationSnapshot = ""
 									this.stopApplicationPolling()
 								}
 							)
@@ -180,12 +144,6 @@ class MainIndex {
 						}.width(100.percent).height(72).padding(left: 8, right: 8).backgroundColor(Color(0xFFFFFFFF)).shadow(radius: Float64(8), color: Color(0x10000000))
 					}
 				}.width(100.percent).height(100.percent)
-				if (this.realtimeNotice.size > 0) {
-					Column() {
-						StatusMessageView(message: this.realtimeNotice, isError: true, opacityValue: this.noticeOpacity())
-					}.width(100.percent).alignItems(HorizontalAlign.Center).margin(bottom: if (this.showPublishComposer) { 12 } else { 78 }
-						).onClick({ _: ClickEvent => this.clearNotice()})
-				}
 			}.width(100.percent).height(100.percent)
 		}
 	}
