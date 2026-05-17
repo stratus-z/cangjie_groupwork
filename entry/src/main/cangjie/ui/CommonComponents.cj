@@ -4,7 +4,6 @@ import ohos.arkui.component.*
 import ohos.arkui.component.common.ClickEvent
 import ohos.arkui.state_management.*
 import ohos.arkui.state_macro_manage.*
-import std.collection.ArrayList
 import std.sync.*
 import std.time.*
 import ohos_app_cangjie_entry.models.*
@@ -27,9 +26,6 @@ public func readableStatus(status: String): String {
 		return TaskStatus.label(status)
 	}
 	return ApplicationStatus.label(status)
-}
-public func textOrFallback(value: String, fallback: String): String {
-	return if (value.size > 0) { value } else { fallback }
 }
 @Component
 public class StatusTag {
@@ -83,11 +79,6 @@ public class UiText {
 	}
 }
 @Component
-public class HiddenRefreshKey {
-	@Prop var token: String
-	func build() { Text(this.token).height(0).opacity(Float64(0)) }
-}
-@Component
 public class StatusMessageView {
 	@Prop var message: String
 	@Prop var isError: Bool
@@ -118,20 +109,16 @@ public class TimedMessageController {
 			case Some(timer) => timer.cancel()
 			case None => ()
 		}
-		this.messageTimer = Option<Timer>.None
-		this.messageFadeTimer = Option<Timer>.None
-	}
-	public func reset(applyState: (String, Bool, Float64) -> Unit): Unit {
-		this.cancelTimers(); this.messageSeq++
-		applyState("", false, Float64(1))
-	}
-	public func showError(text: String, applyState: (String, Bool, Float64) -> Unit): Unit {
-		this.show(text, true, applyState)
 	}
 	public func show(text: String, error: Bool, applyState: (String, Bool, Float64) -> Unit): Unit {
 		this.cancelTimers()
 		this.messageSeq++
-		if (!error) { applyState("", false, Float64(1)); return }
+		if (!error) {
+			applyState("", false, Float64(1))
+			this.messageTimer = Option<Timer>.None
+			this.messageFadeTimer = Option<Timer>.None
+			return
+		}
 		applyState(text, error, Float64(1))
 		if (text.size > 0) {
 			let localSeq = this.messageSeq
@@ -149,16 +136,18 @@ public class TimedMessageController {
 	}
 }
 @Component
-public class SectionHeader {
+public class SectionCard {
 	var title: String
 	var subtitle: String = ""
 	func build() {
-		Column() {
-			UiText(text: this.title, size: UI_FONT_SIZE_SECTION, bold: true)
-			if (this.subtitle.size > 0) {
-				UiText(text: this.subtitle, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 4)
-			}
-		}.alignItems(HorizontalAlign.Start).width(100.percent)
+		Column() { UiText(text: this.title, size: UI_FONT_SIZE_SECTION, bold: true)
+		if (this.subtitle.size > 0) { UiText(
+				text: this.subtitle,
+				size: UI_FONT_SIZE_HINT,
+				color: UI_COLOR_TEXT_WEAK, top: 4
+		)}}.alignItems(HorizontalAlign.Start).padding(top: 18, bottom: 18, left: 18, right: 18)
+			.backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10),
+		color: Color(0x0F000000)).width(100.percent)
 	}
 }
 @Component
@@ -170,14 +159,13 @@ public class PageHero {
 	func build() { Column() {
 		Row() {
 			Column() {
-				Text(this.title).fontSize(UI_FONT_SIZE_HERO).fontWeight(FontWeight.Bold).fontColor(UI_COLOR_WHITE)
-				Text(this.subtitle).fontSize(UI_FONT_SIZE_HINT).fontColor(UI_COLOR_WHITE_DIM).margin(top: 4)
+				Text(this.title).fontSize(UI_FONT_SIZE_HERO).fontWeight(FontWeight.Bold).fontColor(Color(0xFFFFFFFF))
+				Text(this.subtitle).fontSize(UI_FONT_SIZE_HINT).fontColor(Color(0xDFFFFFFF)).margin(top: 4)
 			}.alignItems(HorizontalAlign.Start)
 			Blank()
 			if (this.tagText.size > 0) { StatusTag(status: this.tagStatus, text: this.tagText)}
-		}.width(100.percent) }.width(92.percent).padding(top: 22, bottom: 22, left: UI_PADDING_CARD, right: UI_PADDING_CARD)
-		.borderRadius(24).backgroundColor(UI_COLOR_PRIMARY).margin(top: UI_PADDING_CARD, bottom: 16)
-		.shadow(radius: UI_SHADOW_HERO_RADIUS, color: UI_COLOR_PRIMARY_GLOW)
+		}.width(100.percent) }.width(92.percent).padding(top: 22, bottom: 22, left: 18, right: 18).borderRadius(24)
+		.backgroundColor(UI_COLOR_PRIMARY).margin(top: 18, bottom: 16).shadow(radius: Float64(18), color: Color(0x242F6BFF))
 	}
 }
 @Component
@@ -222,56 +210,23 @@ public class FilterChip {
 		).borderRadius(UI_RADIUS_PILL).onClick({ _: ClickEvent => this.onTypeChange(this.value) }) }
 }
 @Component
-public class ChipFilterBar {
-	var labels: ArrayList<String>
-	var values: ArrayList<String>
-	@Prop var selectedValue: String
-	var onValueChange: (String) -> Unit
+public class TaskTypeChips {
+	@Prop var selectedType: String
+	var onTypeChange: (String) -> Unit
+	var includeAll: Bool = false
 	var topMargin: Int64 = 0
 	func build() {
 		Scroll() {
 			Row() {
-				ForEach(this.values, itemGenerator: { value: String, index: Int64 =>
-					FilterChip(label: this.labels[index], value: value,
-						selectedType: this.selectedValue, onTypeChange: this.onValueChange)
-				})
+				if (this.includeAll) { FilterChip(label: "全部", value: TaskType.all, selectedType: this.selectedType, onTypeChange: this.onTypeChange) }
+				FilterChip(label: "兼职", value: TaskType.partTime, selectedType: this.selectedType, onTypeChange: this.onTypeChange)
+				FilterChip(label: "跑腿", value: TaskType.errand, selectedType: this.selectedType, onTypeChange: this.onTypeChange)
+				FilterChip(label: "辅导", value: TaskType.tutor, selectedType: this.selectedType, onTypeChange: this.onTypeChange)
+				FilterChip(label: "活动", value: TaskType.activity, selectedType: this.selectedType, onTypeChange: this.onTypeChange)
+				FilterChip(label: "其他", value: TaskType.other, selectedType: this.selectedType, onTypeChange: this.onTypeChange)
 			}.height(42)
 		}.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width(100.percent).margin(top: this.topMargin)
 	}
-}
-public func taskTypeChipLabels(includeAll: Bool): ArrayList<String> {
-	let list = ArrayList<String>()
-	if (includeAll) { list.add("全部") }
-	list.add("兼职"); list.add("跑腿"); list.add("辅导"); list.add("活动"); list.add("其他")
-	return list
-}
-public func taskTypeChipValues(includeAll: Bool): ArrayList<String> {
-	let list = ArrayList<String>()
-	if (includeAll) { list.add(TaskType.all) }
-	list.add(TaskType.partTime); list.add(TaskType.errand); list.add(TaskType.tutor)
-	list.add(TaskType.activity); list.add(TaskType.other)
-	return list
-}
-public func publishStatusChipLabels(): ArrayList<String> {
-	let list = ArrayList<String>()
-	list.add("全部"); list.add("招募中"); list.add("待审核"); list.add("进行中")
-	return list
-}
-public func publishStatusChipValues(): ArrayList<String> {
-	let list = ArrayList<String>()
-	list.add(TaskType.all); list.add(TaskStatus.recruiting); list.add(TaskStatus.reviewing); list.add(TaskStatus.inProgress)
-	return list
-}
-public func applicationStatusChipLabels(): ArrayList<String> {
-	let list = ArrayList<String>()
-	list.add("全部"); list.add("待审核"); list.add("已通过"); list.add("已拒绝")
-	return list
-}
-public func applicationStatusChipValues(): ArrayList<String> {
-	let list = ArrayList<String>()
-	list.add(TaskType.all); list.add(ApplicationStatus.pending)
-	list.add(ApplicationStatus.approved); list.add(ApplicationStatus.rejected)
-	return list
 }
 @Component
 public class SearchFilterBar {
@@ -285,9 +240,38 @@ public class SearchFilterBar {
 				.backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_PILL).onChange({
 					value: String => this.onKeywordChange(value)
 				}).width(100.percent)
-			ChipFilterBar(labels: taskTypeChipLabels(true), values: taskTypeChipValues(true),
-				selectedValue: this.selectedType, onValueChange: this.onTypeChange, topMargin: 12)
+			TaskTypeChips(selectedType: this.selectedType, onTypeChange: this.onTypeChange, includeAll: true, topMargin: 12)
 		}.width(100.percent)
+	}
+}
+@Component
+public class StatusFilterBar {
+	@Prop var selectedStatus: String
+	var onStatusChange: (String) -> Unit
+	func build() {
+		Scroll() {
+			Row() {
+				FilterChip(label: "全部", value: TaskType.all, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "招募中", value: TaskStatus.recruiting, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "待审核", value: TaskStatus.reviewing, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "进行中", value: TaskStatus.inProgress, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+			}.height(42)
+		}.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width(100.percent)
+	}
+}
+@Component
+public class ApplicationStatusFilterBar {
+	@Prop var selectedStatus: String
+	var onStatusChange: (String) -> Unit
+	func build() {
+		Scroll() {
+			Row() {
+				FilterChip(label: "全部", value: TaskType.all, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "待审核", value: ApplicationStatus.pending, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "已通过", value: ApplicationStatus.approved, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+				FilterChip(label: "已拒绝", value: ApplicationStatus.rejected, selectedType: this.selectedStatus, onTypeChange: this.onStatusChange)
+			}.height(42)
+		}.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width(100.percent)
 	}
 }
 @Component
@@ -298,7 +282,7 @@ public class UserBriefCard {
 		Row() {
 			Stack() {
 				Circle(width: Float64(46), height: Float64(46)).fill(UI_COLOR_PRIMARY)
-				UiText(text: "校", size: 18, bold: true, color: UI_COLOR_WHITE)
+				UiText(text: "校", size: 18, bold: true, color: Color(0xFFFFFFFF))
 			}.margin(right: 12)
 			Column() {
 				UiText(text: this.name, size: UI_FONT_SIZE_BODY, bold: true)
@@ -324,14 +308,14 @@ public class ActionBar {
 				if (this.enabled) { UI_COLOR_PRIMARY }
 				else { UI_COLOR_MUTED_BUTTON },
 			heightValue: 46, radius: UI_RADIUS_BUTTON, weight: 1, enabled: this.enabled, onClick: this.onPrimary)
-		}.width(100.percent).padding(top: 12, bottom: 12, left: 16, right: 16).backgroundColor(UI_COLOR_DIVIDER_BG)
+		}.width(100.percent).padding(top: 12, bottom: 12, left: 16, right: 16).backgroundColor(Color(0xFAFFFFFF))
 	}
 }
 @Component
 public class AppButton {
 	@Prop var text: String
 	@Prop var bg: Color
-	var fg: Color = UI_COLOR_WHITE
+	var fg: Color = Color(0xFFFFFFFF)
 	var heightValue: Int64 = 34
 	var radius: Int64 = UI_RADIUS_PILL
 	var enabled: Bool = true
@@ -377,12 +361,12 @@ public class ConfirmDialog {
 	func build() {
 		if (this.visible) {
 			Stack(alignContent: Alignment.Center) {
-				Column() {}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_MASK).onClick({
+				Column() {}.width(100.percent).height(100.percent).backgroundColor(Color(0x66000000)).onClick({
 					_: ClickEvent => this.onCancel()
 				})
 				Column() {
 					UiText(text: this.title, size: UI_FONT_SIZE_SECTION, bold: true)
-					UiText(text: this.message, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, top: 8, bottom: UI_PADDING_CARD)
+					UiText(text: this.message, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, top: 8, bottom: 18)
 					Row() {
 						AppButton(text: "取消", bg: UI_COLOR_SURFACE_SOFT, fg: UI_COLOR_TEXT_SECONDARY, heightValue: 40,
 							radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10, onClick: this.onCancel)
@@ -390,7 +374,7 @@ public class ConfirmDialog {
 							radius: UI_RADIUS_BUTTON, weight: 1, onClick: this.onConfirm)
 					}.width(100.percent)
 				}.width(84.percent).padding(20).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
-				.shadow(radius: UI_SHADOW_HERO_RADIUS, color: UI_COLOR_SHADOW_DIALOG)
+				.shadow(radius: Float64(18), color: Color(0x26000000))
 			}.width(100.percent).height(100.percent)
 		}
 	}
@@ -428,21 +412,6 @@ public class PageHeaderView {
 			}.alignItems(HorizontalAlign.Start)
 			Blank()
 			AppButton(text: "刷新", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, onClick: this.onRefresh)
-		}.width(92.percent).margin(top: 22, bottom: UI_PADDING_CARD)
-	}
-}
-@Component
-public class ProfileStatRow {
-	var label: String
-	@Prop var valueText: String
-	var valueColor: Color = UI_COLOR_PRIMARY
-	func build() {
-		Row() {
-			Text(this.label).fontSize(UI_FONT_SIZE_BODY).fontWeight(FontWeight.Bold).fontColor(UI_COLOR_TEXT_MAIN)
-			Blank()
-			Text(this.valueText).fontSize(22).fontWeight(FontWeight.Bold).fontColor(this.valueColor)
-		}.width(92.percent).padding(top: 16, bottom: 16, left: UI_PADDING_CARD, right: UI_PADDING_CARD)
-		.backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD_SMALL)
-		.shadow(radius: UI_SHADOW_SOFT_RADIUS, color: UI_COLOR_SHADOW_LIGHT).margin(bottom: 8)
+		}.width(92.percent).margin(top: 22, bottom: 18)
 	}
 }

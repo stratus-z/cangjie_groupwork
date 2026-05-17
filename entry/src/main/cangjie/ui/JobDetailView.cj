@@ -42,27 +42,27 @@ public class JobDetailView {
 							Blank()
 							UiText(text: "名额 " + this.job.recruited.toString() + "/" + this.job.totalQuota.toString(),
 								size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY)
-						}.width(100.percent).margin(top: UI_PADDING_CARD)
+						}.width(100.percent).margin(top: 18)
 					}.alignItems(HorizontalAlign.Start).padding(20).width(92.percent).backgroundColor(UI_COLOR_CARD_BG)
-					.borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(12), color: UI_COLOR_SHADOW_CARD)
+					.borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(12), color: Color(0x10000000))
 					Column() {
 						UserBriefCard(name: this.job.publisherName, subtitle: "校内发布者 · 信息已记录")
-					}.width(92.percent).padding(UI_PADDING_CARD).backgroundColor(UI_COLOR_CARD_BG)
+					}.width(92.percent).padding(18).backgroundColor(UI_COLOR_CARD_BG)
 					.borderRadius(UI_RADIUS_CARD).margin(top: 14)
 					Column() {
-						SectionHeader(title: "任务信息", subtitle: "地点、时间、联系方式")
-						UiText(text: "发布：" + textOrFallback(this.job.createdAt, "刚刚"), top: 12)
-						UiText(text: "地点：" + textOrFallback(this.job.location, "待定"), top: 8)
-						UiText(text: "时间：" + textOrFallback(this.job.workingTime, "待定"), top: 8)
-						UiText(text: "截止：" + textOrFallback(this.job.deadline, "以发布者确认为准"), top: 8)
-						UiText(text: "联系：" + textOrFallback(this.job.contactInfo, "报名通过后可见"), top: 8)
-					}.alignItems(HorizontalAlign.Start).width(92.percent).padding(UI_PADDING_CARD).backgroundColor(UI_COLOR_CARD_BG)
+						SectionCard(title: "任务信息", subtitle: "地点、时间、联系方式")
+						UiText(text: "发布：" + if (this.job.createdAt.size > 0) { this.job.createdAt } else { "刚刚" }, top: 12)
+						UiText(text: "地点：" + if (this.job.location.size > 0) { this.job.location } else { "待定" }, top: 8)
+						UiText(text: "时间：" + if (this.job.workingTime.size > 0) { this.job.workingTime } else { "待定" }, top: 8)
+						UiText(text: "截止：" + if (this.job.deadline.size > 0) { this.job.deadline } else { "以发布者确认为准" }, top: 8)
+						UiText(text: "联系：" + if (this.job.contactInfo.size > 0) { this.job.contactInfo } else { "报名通过后可见" }, top: 8)
+					}.alignItems(HorizontalAlign.Start).width(92.percent).padding(18).backgroundColor(UI_COLOR_CARD_BG)
 					.borderRadius(UI_RADIUS_CARD).margin(top: 14)
 					if (this.job.remark.size > 0) {
 						Column() {
 							UiText(text: "备注", size: UI_FONT_SIZE_SECTION, bold: true)
 							UiText(text: this.job.remark, size: UI_FONT_SIZE_BODY, color: UI_COLOR_TEXT_SECONDARY, top: 10)
-						}.alignItems(HorizontalAlign.Start).width(92.percent).padding(UI_PADDING_CARD).backgroundColor(UI_COLOR_CARD_BG)
+						}.alignItems(HorizontalAlign.Start).width(92.percent).padding(18).backgroundColor(UI_COLOR_CARD_BG)
 						.borderRadius(UI_RADIUS_CARD).margin(top: 14)
 					}
 					if (!isPublisher(this.job, this.currentUserName) && this.currentApplyStatus().size == 0) {
@@ -76,11 +76,13 @@ public class JobDetailView {
 								})
 							TextArea(placeholder: "可选：简单说明你的时间、经验或备注", text: this.applyMessage).height(78)
 							.backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).margin(top: 10)
-								.onChange({ value: String => this.applyMessage = value })
+								.onChange({ value: String =>
+									this.applyMessage = value
+								})
 							if (this.applyError.size > 0) {
 								UiText(text: this.applyError, size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_ERROR, top: 8)
 							}
-						}.width(92.percent).padding(UI_PADDING_CARD).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
+						}.width(92.percent).padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
 						.margin(top: 14)
 					}
 					ListSpacer(heightValue: 88)
@@ -92,7 +94,8 @@ public class JobDetailView {
 				enabled: canApply(this.job, this.currentUserName) && !this.submitting,
 				onPrimary: { =>
 					if (this.applyContact.trimAscii().size == 0) {
-						this.applyError = "请先填写报名联系方式"; return
+						this.applyError = "请先填写报名联系方式"
+						return
 					}
 					this.submitting = true
 					this.onApply(this.job.id, this.applyContact, this.applyMessage.trimAscii())

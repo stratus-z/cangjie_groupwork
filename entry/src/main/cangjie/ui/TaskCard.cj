@@ -33,7 +33,7 @@ public class TaskCard {
 	}
 	func build() {
 		Column() {
-			HiddenRefreshKey(token: this.refreshTick.toString())
+			Text(this.refreshTick.toString()).height(0).opacity(Float64(0))
 			Row() {
 				StatusTag(status: this.actionStatus(), text: this.statusText())
 				Blank()
@@ -44,17 +44,17 @@ public class TaskCard {
 					UiText(text: this.job.title, size: 20, bold: true, lines: 2)
 					UiText(text: "发布者 · " + this.job.publisherName, size: UI_FONT_SIZE_CAPTION,
 						color: UI_COLOR_TEXT_WEAK, top: 6)
-					UiText(text: "发布 " + textOrFallback(this.job.createdAt, "刚刚"),
+					UiText(text: "发布 " + if (this.job.createdAt.size > 0) { this.job.createdAt } else { "刚刚" },
 						size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_TEXT_WEAK, top: 4)
 				}.alignItems(HorizontalAlign.Start).layoutWeight(1)
 				MoneyText(amount: this.job.salary)
 			}.width(100.percent)
 			UiText(text: this.job.desc, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, lines: 2, top: 12)
 			Row() {
-				UiText(text: "地点 " + textOrFallback(this.job.location, "待定"),
+				UiText(text: "地点 " + if (this.job.location.size > 0) { this.job.location } else { "待定" },
 					size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_TEXT_SECONDARY)
 				Blank()
-				UiText(text: "截止 " + textOrFallback(this.job.deadline, this.job.workingTime),
+				UiText(text: "截止 " + if (this.job.deadline.size > 0) { this.job.deadline } else { this.job.workingTime },
 					size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_TEXT_SECONDARY)
 			}.width(100.percent).margin(top: 14)
 			Row() {
@@ -65,8 +65,8 @@ public class TaskCard {
 					size: UI_FONT_SIZE_CAPTION,
 					color: if (this.job.recruited >= this.job.totalQuota) { UI_COLOR_DANGER } else { UI_COLOR_TEXT_WEAK })
 			}.width(100.percent).margin(top: 8)
-		}.padding(UI_PADDING_CARD).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
-		.shadow(radius: UI_SHADOW_CARD_RADIUS, color: UI_COLOR_SHADOW_CARD).width(100.percent)
-		.onClick({ _: ClickEvent => this.onCardClick() })
+		}.padding(top: 18, bottom: 18, left: 18, right: 18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
+		.shadow(radius: Float64(10), color: Color(0x10000000)).width(100.percent)
+			.onClick({ _: ClickEvent => this.onCardClick() })
 	}
 }

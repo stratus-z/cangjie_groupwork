@@ -19,24 +19,51 @@ class MainIndex {
 	@State var pendingApplicationCount: Int64 = 0
 	@State var applicationUpdateBadgeCount: Int64 = 0
 	@State var realtimeNotice: String = ""
-	@State var noticeIsError: Bool = false
+	@State var noticeSeq: Int64 = 0
 	@State var noticeOpacityValue: Float64 = Float64(1)
+	@State var applicationPollSeq: Int64 = 0
 	@State var jobsSnapshot: String = ""
 	@State var myApplicationSnapshot: String = ""
 	@State var showPublishComposer: Bool = false
-	private var noticeController: TimedMessageController = TimedMessageController()
-	private var applicationPollSeq: Int64 = 0
+	private var noticeTimer: Option<Timer> = Option<Timer>.None
+	private var noticeFadeTimer: Option<Timer> = Option<Timer>.None
 	private var applicationPollTimer: Option<Timer> = Option<Timer>.None
-	private func applyNoticeState(text: String, err: Bool, opacityValue: Float64): Unit {
-		this.realtimeNotice = text; this.noticeIsError = err; this.noticeOpacityValue = opacityValue
+	private func cancelNoticeTimers(): Unit {
+		match (this.noticeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		match (this.noticeFadeTimer) {
+			case Some(timer) => timer.cancel()
+			case None => ()
+		}
+		this.noticeTimer = Option<Timer>.None
+		this.noticeFadeTimer = Option<Timer>.None
 	}
 	private func clearNotice(): Unit {
-		this.noticeController.reset({ t: String, e: Bool, o: Float64 => this.applyNoticeState(t, e, o) })
+		this.cancelNoticeTimers()
+		this.realtimeNotice = ""
+		this.noticeOpacityValue = Float64(1)
 	}
-	private func pushRealtimeNotice(message: String): Unit {
-		if (message.size == 0) { return }
-		this.noticeController.showError(message, { t: String, e: Bool, o: Float64 => this.applyNoticeState(t, e, o) })
+	private func fadeNotice(seq: Int64): Unit {
+		if (seq == this.noticeSeq) { this.noticeOpacityValue = Float64(0.35) }
 	}
+	private func clearNoticeBySeq(seq: Int64): Unit {
+		if (seq == this.noticeSeq) { this.clearNotice() }
+	}
+	private func showRealtimeNotice(message: String): Bool {
+		if (message.size == 0) { return false }
+		if (this.realtimeNotice == message) { return false }
+		this.cancelNoticeTimers()
+		this.noticeSeq++
+		let localSeq = this.noticeSeq
+		this.noticeOpacityValue = Float64(1)
+		this.realtimeNotice = message
+		this.noticeFadeTimer = Some(Timer.once(Duration.millisecond * 7500, { => this.fadeNotice(localSeq) }))
+		this.noticeTimer = Some(Timer.once(Duration.millisecond * 10000, { => this.clearNoticeBySeq(localSeq) }))
+		return true
+	}
+	private func pushRealtimeNotice(message: String): Unit { if (this.showRealtimeNotice(message)) { () } }
 	private func switchTab(index: Int64): Unit {
 		this.showPublishComposer = false
 		this.clearNotice()
@@ -44,12 +71,19 @@ class MainIndex {
 		this.currentIndex = index
 		this.globalRefreshCounter++
 		if (index == 3) {
-			this.backendService.refreshCurrentUser({ ok => this.globalRefreshCounter++ })
+			this.backendService.refreshCurrentUser({ ok =>
+				this.globalRefreshCounter++
+			})
 		}
 	}
-	private func openPublishComposer(): Unit { this.clearNotice(); this.showPublishComposer = true }
+	private func openPublishComposer(): Unit {
+		this.clearNotice(); this.showPublishComposer = true
+	}
 	private func finishPublishSuccess(): Unit {
 		this.clearNotice(); this.showPublishComposer = false; this.currentIndex = 1; this.notifyGlobalRefresh()
+	}
+	private func noticeOpacity(): Float64 {
+		return this.noticeOpacityValue
 	}
 	private func notifyGlobalRefresh(): Unit {
 		this.globalRefreshCounter++; this.refreshRemoteState()
@@ -66,7 +100,19 @@ class MainIndex {
 			return
 		}
 		this.backendService.getAllJobs({ list: ArrayList<Job> =>
-			let (snapshot, mySnapshot, count) = buildJobsOverviewSnapshot(list, userName)
+			var count = 0; var snapshot = ""; var mySnapshot = ""
+			for (job in list) {
+				snapshot += job.id.toString() + ":" + job.recruited.toString() + "/" + job.totalQuota.toString() + ":"
+				if (isPublisher(job, userName)) { count += countApplications(job, ApplicationStatus.pending) }
+				for (app in job.applications) {
+					snapshot += app.name + "-" + app.status + ";"
+					if (app.name == userName) {
+						mySnapshot += job.id.toString() + ":" + app.status + ":" + job.recruited.toString() + "/"
+						+ job.totalQuota.toString() + "|"
+					}
+				}
+				snapshot += "|"
+			}
 			if (snapshot != this.jobsSnapshot) { this.globalRefreshCounter++ }
 			if (this.myApplicationSnapshot.size > 0 && mySnapshot != this.myApplicationSnapshot && this.currentIndex != 2) {
 				this.applicationUpdateBadgeCount = 1
@@ -89,12 +135,6 @@ class MainIndex {
 		if (seq != this.applicationPollSeq || !this.isLogged) { return }
 		this.refreshRemoteState()
 		this.applicationPollTimer = Some(Timer.once(Duration.millisecond * 1800, { => this.pollApplications(seq) }))
-	}
-	private func handleLogout(): Unit {
-		this.isLogged = false; this.currentIndex = 0; this.showPublishComposer = false
-		this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0
-		this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice()
-		this.stopApplicationPolling()
 	}
 	func build() {
 		if (!this.isLogged) {
@@ -120,28 +160,47 @@ class MainIndex {
 								onCancel: { => this.showPublishComposer = false }
 							)
 						} else if (this.currentIndex == 0) {
-							MarketView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter,
-								onGlobalRefresh: { => this.notifyGlobalRefresh() })
+							MarketView(
+								service: this.backendService,
+								globalRefreshCounter: this.globalRefreshCounter,
+								onGlobalRefresh: { => this.notifyGlobalRefresh() }
+							)
 						} else if (this.currentIndex == 1) {
-							MyDemandsView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter,
-								onGlobalRefresh: { => this.notifyGlobalRefresh() })
+							MyDemandsView(
+								service: this.backendService,
+								globalRefreshCounter: this.globalRefreshCounter,
+								onGlobalRefresh: { => this.notifyGlobalRefresh() }
+							)
 						} else if (this.currentIndex == 2) {
-							AppliedDemandsView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter)
+							AppliedDemandsView(
+								service: this.backendService,
+								globalRefreshCounter: this.globalRefreshCounter
+							)
 						} else {
-							ProfileView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter,
-								onLogout: { => this.handleLogout() })
+							ProfileView(
+								service: this.backendService,
+								globalRefreshCounter: this.globalRefreshCounter,
+								onLogout: { =>
+									this.isLogged = false; this.currentIndex = 0; this.showPublishComposer = false
+									this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0
+									this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice()
+									this.stopApplicationPolling()
+								}
+							)
 						}
 					}.width(100.percent).layoutWeight(1)
 					if (!this.showPublishComposer) {
 						Row() {
-							BottomTabItem(index: 0, title: "首页", currentIndex: this.currentIndex, badgeCount: 0,
-								onSelect: { index => this.switchTab(index) })
+							BottomTabItem(index: 0, title: "首页", currentIndex: this.currentIndex, badgeCount: 0, onSelect: {
+								index => this.switchTab(index)
+							})
 							BottomTabItem(index: 1, title: "发布", currentIndex: this.currentIndex,
-								badgeCount: this.pendingApplicationCount, onSelect: { index => this.switchTab(index) })
+								badgeCount: this.pendingApplicationCount, onSelect: { index => this.switchTab(index) }
+							)
 							Column() {
 								Button("+").width(54).height(54).borderRadius(27).fontSize(28).fontWeight(FontWeight.Bold)
-								.backgroundColor(UI_COLOR_PRIMARY).fontColor(UI_COLOR_WHITE)
-									.shadow(radius: Float64(10), color: UI_COLOR_PRIMARY_GLOW_SOFT).onClick({
+								.backgroundColor(UI_COLOR_PRIMARY).fontColor(Color(0xFFFFFFFF))
+									.shadow(radius: Float64(10), color: Color(0x2A2F6BFF)).onClick({
 										_: ClickEvent => this.openPublishComposer()
 									})
 							}.width(70).height(68).alignItems(HorizontalAlign.Center).justifyContent(FlexAlign.Center)
@@ -149,16 +208,16 @@ class MainIndex {
 								badgeCount: this.applicationUpdateBadgeCount, onSelect: { index => this.switchTab(index) })
 							BottomTabItem(index: 3, title: "我的", currentIndex: this.currentIndex,
 								badgeCount: 0, onSelect: { index => this.switchTab(index) })
-						}.width(100.percent).height(72).padding(left: 8, right: 8).backgroundColor(UI_COLOR_CARD_BG)
-						.shadow(radius: UI_SHADOW_SOFT_RADIUS, color: UI_COLOR_SHADOW_CARD)
+						}.width(100.percent).height(72).padding(left: 8, right: 8).backgroundColor(Color(0xFFFFFFFF))
+						.shadow(radius: Float64(8), color: Color(0x10000000))
 					}
 				}.width(100.percent).height(100.percent)
 				if (this.realtimeNotice.size > 0) {
 					Column() {
-						StatusMessageView(message: this.realtimeNotice, isError: this.noticeIsError, opacityValue: this.noticeOpacityValue)
+						StatusMessageView(message: this.realtimeNotice, isError: true, opacityValue: this.noticeOpacity())
 					}.width(100.percent).alignItems(HorizontalAlign.Center).margin(
 						bottom: if (this.showPublishComposer) { 12 } else { 78 }
-						).onClick({ _: ClickEvent => this.clearNotice() })
+						).onClick({ _: ClickEvent => this.clearNotice()})
 				}
 			}.width(100.percent).height(100.percent)
 		}
@@ -175,13 +234,19 @@ class BottomTabItem {
 		Stack(alignContent: Alignment.TopEnd) {
 			Column() {
 				Text(this.title).fontSize(UI_FONT_SIZE_CAPTION)
-					.fontWeight(if (this.currentIndex == this.index) { FontWeight.Bold } else { FontWeight.Normal })
-					.fontColor(if (this.currentIndex == this.index) { UI_COLOR_PRIMARY } else { UI_COLOR_TEXT_SECONDARY })
+					.fontWeight(
+						if (this.currentIndex == this.index) { FontWeight.Bold }
+						else { FontWeight.Normal }
+					)
+					.fontColor(
+						if (this.currentIndex == this.index) { UI_COLOR_PRIMARY }
+						else { UI_COLOR_TEXT_SECONDARY }
+					)
 			}.width(100.percent).height(68).justifyContent(FlexAlign.Center)
 			if (this.badgeCount > 0) {
 				Row() {
 					Text(if (this.badgeCount > 99) { "99+" } else { this.badgeCount.toString() }).fontSize(10)
-					.fontColor(UI_COLOR_WHITE).fontWeight(FontWeight.Bold)
+					.fontColor(Color(0xFFFFFFFF)).fontWeight(FontWeight.Bold)
 				}.height(18).padding(left: 6, right: 6).backgroundColor(UI_COLOR_DANGER).borderRadius(UI_RADIUS_PILL)
 				.margin(top: 8, right: 8)
 			}
