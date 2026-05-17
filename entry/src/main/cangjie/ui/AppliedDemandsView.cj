@@ -1,4 +1,4 @@
-﻿package ohos_app_cangjie_entry.ui
+package ohos_app_cangjie_entry.ui
 import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*
@@ -56,18 +56,12 @@ public class AppliedDemandsView {
 		Stack(alignContent: Alignment.Center) {
 			Column() {
 			if (this.selectedJob.isSome()) {
-				JobDetailView(
-					job: this.selectedJob.getOrThrow(),
-					currentUserName: this.service.getCurrentUserName(),
-					onBack: { => this.selectedJob = None },
-					onApply: { id: Int64, contact: String, applyMessage: String => () }
+				JobDetailView(job: this.selectedJob.getOrThrow(), currentUserName: this.service.getCurrentUserName(), onBack: { => this.selectedJob = None }, onApply: { id: Int64, contact: String, applyMessage: String => () }
 				)
 			} else {
 				PageHero(title: "我的报名", subtitle: "查看报名记录和审核进度", tagStatus: ApplicationStatus.pending, tagText: "报名记录")
 				Column() {
-					ApplicationStatusFilterBar(
-						selectedStatus: this.selectedStatus,
-						onStatusChange: { value =>
+					ApplicationStatusFilterBar(selectedStatus: this.selectedStatus, onStatusChange: { value =>
 							this.selectedStatus = value
 							this.applyFilter()
 						}
@@ -82,11 +76,7 @@ public class AppliedDemandsView {
 							List(space: 14) {
 								ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
 									ListItem() {
-										AppliedTaskRecord(
-											job: job,
-											currentUserName: this.service.getCurrentUserName(),
-											refreshTick: this.refreshTick,
-											onOpen: { => this.selectedJob = Some(job) }
+										AppliedTaskRecord(job: job, currentUserName: this.service.getCurrentUserName(), refreshTick: this.refreshTick, onOpen: { => this.selectedJob = Some(job) }
 										)
 									}
 								})
@@ -130,7 +120,6 @@ class AppliedTaskRecord {
 				Blank()
 				AppButton(text: "详情", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, onClick: this.onOpen)
 			}.width(100.percent).margin(top: 14)
-		}.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
-		.shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
+		}.padding(18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10), color: Color(0x0E000000)).width(100.percent)
 	}
 }

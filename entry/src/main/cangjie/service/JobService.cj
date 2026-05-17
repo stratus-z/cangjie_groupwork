@@ -61,25 +61,18 @@ public class JobService {
 	private func postJsonAsync(path: String, bodyStr: String, needAuth: Bool, callback: (String) -> Unit): Unit {
 		let headers = HashMap<String, String>([("Content-Type", "application/json")])
 		if (needAuth && this.authToken.size > 0) { headers["Authorization"] = "Bearer " + this.authToken }
-		let options = HttpRequestOptions(
-			method: RequestMethod.Post,
-			extraData: HttpData.StringData(bodyStr),
-			expectDataType: HttpDataType.StringValue,
-			header: headers
+		let options = HttpRequestOptions(method: RequestMethod.Post, extraData: HttpData.StringData(bodyStr), expectDataType: HttpDataType.StringValue, header: headers
 		)
 		this.requestAsync(path, options, this.maxRetryCount, callback)
 	}
 	private func getAsync(path: String, callback: (String) -> Unit): Unit {
-		let options = HttpRequestOptions(
-			method: RequestMethod.Get,
-			expectDataType: HttpDataType.StringValue
+		let options = HttpRequestOptions(method: RequestMethod.Get, expectDataType: HttpDataType.StringValue
 		)
 		this.requestAsync(path, options, this.maxRetryCount, callback)
 	}
 	private func getAuthAsync(path: String, callback: (String) -> Unit): Unit {
 		let headers = HashMap<String, String>([("Authorization", "Bearer " + this.authToken)])
-		let options = HttpRequestOptions(
-			method: RequestMethod.Get, expectDataType: HttpDataType.StringValue, header: headers
+		let options = HttpRequestOptions(method: RequestMethod.Get, expectDataType: HttpDataType.StringValue, header: headers
 		)
 		this.requestAsync(path, options, this.maxRetryCount, callback)
 	}
@@ -213,13 +206,7 @@ public class JobService {
 							let remark = this.optionalString(jobObj, "remark", "")
 							let createdAt = this.optionalString(jobObj, "createdAt", "")
 							let status = this.optionalString(jobObj, "status", TaskStatus.recruiting)
-							let j = Job(
-								jobObj["id"].asInt().getValue(), title,
-								jobObj["salary"].asInt().getValue(), desc,
-								jobObj["publisherName"].asString().getValue(),
-								contactInfo: contact, location: location, workingTime: workingTime,
-								totalQuota: jobObj["totalQuota"].asInt().getValue(),
-								taskType: taskType, deadline: deadline, remark: remark, createdAt: createdAt, status: status
+							let j = Job(jobObj["id"].asInt().getValue(), title, jobObj["salary"].asInt().getValue(), desc, jobObj["publisherName"].asString().getValue(), contactInfo: contact, location: location, workingTime: workingTime, totalQuota: jobObj["totalQuota"].asInt().getValue(), taskType: taskType, deadline: deadline, remark: remark, createdAt: createdAt, status: status
 							)
 							match (jobObj.get("recruited")) {
 								case Some(v) => j.recruited = v.asInt().getValue()
@@ -236,10 +223,7 @@ public class JobService {
 												let contactInfo = this.optionalString(appObj, "contactInfo", "")
 												let applyMessage = this.optionalString(appObj, "applyMessage", "")
 												let appliedAt = this.optionalString(appObj, "appliedAt", "刚刚")
-												j.applications.add(Application(
-													appObj["name"].asString().getValue(), contactInfo: contactInfo,
-													status: appObj["status"].asString().getValue(),
-													applyMessage: applyMessage, appliedAt: appliedAt
+												j.applications.add(Application(appObj["name"].asString().getValue(), contactInfo: contactInfo, status: appObj["status"].asString().getValue(), applyMessage: applyMessage, appliedAt: appliedAt
 												))
 												appIndex++
 											case None => break
@@ -289,9 +273,7 @@ public class JobService {
 			this.handleResult(res, "删除失败：仅发布者可删除", onResult)
 		})
 	}
-	public func publishTask(title: String, taskType: String, salary: Int64, desc: String,
-		contactInfo: String, location: String, workingTime: String, deadline: String,
-		totalQuota: Int64, remark: String, onResult: (Bool) -> Unit): Unit {
+	public func publishTask(title: String, taskType: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, deadline: String, totalQuota: Int64, remark: String, onResult: (Bool) -> Unit): Unit {
 		this.clearError()
 		if (!this.checkAuth(onResult)) { return }
 		let name = this.currentUser.getOrThrow().name;

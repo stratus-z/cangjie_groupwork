@@ -73,23 +73,15 @@ public class LoginView {
 					UiText(text: "集", size: 26, bold: true, color: Color(0xFFFFFFFF))
 				}.shadow(radius: Float64(16), color: Color(0x22306BFF)).margin(bottom: 16)
 				UiText(text: "校园集市", size: 32, bold: true)
-				UiText(text: if (isRegisterMode) { "创建账号后即可发布和报名校园任务" } else { "登录后发现靠谱任务，管理你的报名和收益" },
-					size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 6, bottom: 22)
+				UiText(text: if (isRegisterMode) { "创建账号后即可发布和报名校园任务" } else { "登录后发现靠谱任务，管理你的报名和收益" }, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 6, bottom: 22)
 			}.width(100.percent)
 			Column() {
-				UiText(text: if (isRegisterMode) { "创建账号" } else { "欢迎回来" },
-					size: UI_FONT_SIZE_TITLE, bold: true, bottom: 16)
-				CommonTextInput(
-					label: "用户名", textValue: this.username, placeholderText: "请输入用户名",
-					onTextChange: { val => this.username = val }
+				UiText(text: if (isRegisterMode) { "创建账号" } else { "欢迎回来" }, size: UI_FONT_SIZE_TITLE, bold: true, bottom: 16)
+				CommonTextInput(label: "用户名", textValue: this.username, placeholderText: "请输入用户名", onTextChange: { val => this.username = val }
 				)
-				CommonTextInput(
-					label: "密码", textValue: this.password, placeholderText: "请输入密码", isPassword: true,
-					onTextChange: { val => this.password = val }
+				CommonTextInput(label: "密码", textValue: this.password, placeholderText: "请输入密码", isPassword: true, onTextChange: { val => this.password = val }
 				)
-				Button(if (this.isRegisterMode) { "注册并继续" } else { "登录" }).height(46).width(100.percent)
-					.borderRadius(UI_RADIUS_BUTTON).backgroundColor(UI_COLOR_PRIMARY).fontColor(Color(0xFFFFFFFF))
-					.onClick({ _: ClickEvent =>
+				Button(if (this.isRegisterMode) { "注册并继续" } else { "登录" }).height(46).width(100.percent).borderRadius(UI_RADIUS_BUTTON).backgroundColor(UI_COLOR_PRIMARY).fontColor(Color(0xFFFFFFFF)).onClick({ _: ClickEvent =>
 						if (this.username.trimAscii().size == 0 || this.password.trimAscii().size == 0) {
 							this.showMessage("用户名和密码不能为空", true)
 							return
@@ -112,17 +104,14 @@ public class LoginView {
 						}
 					})
 				Row() {
-					UiText(text: if (isRegisterMode) { "已有账号？" } else { "还没有账号？" }, color: UI_COLOR_TEXT_WEAK,
-						size: UI_FONT_SIZE_HINT)
-					Text(if (isRegisterMode) { "去登录" } else { "去注册" }).fontColor(UI_COLOR_PRIMARY)
-					.fontSize(UI_FONT_SIZE_HINT).fontWeight(FontWeight.Medium).margin(left: 4).onClick({ _: ClickEvent =>
+					UiText(text: if (isRegisterMode) { "已有账号？" } else { "还没有账号？" }, color: UI_COLOR_TEXT_WEAK, size: UI_FONT_SIZE_HINT)
+					Text(if (isRegisterMode) { "去登录" } else { "去注册" }).fontColor(UI_COLOR_PRIMARY).fontSize(UI_FONT_SIZE_HINT).fontWeight(FontWeight.Medium).margin(left: 4).onClick({ _: ClickEvent =>
 							this.isRegisterMode = !this.isRegisterMode
 							this.resetMessage()
 						})
 				}.width(100.percent).justifyContent(FlexAlign.Center).margin(top: 16)
 				StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
-			}.width(86.percent).padding(top: 22, bottom: 22, left: 18, right: 18).backgroundColor(UI_COLOR_CARD_BG)
-			.borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(16), color: Color(0x12000000))
+			}.width(86.percent).padding(top: 22, bottom: 22, left: 18, right: 18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(16), color: Color(0x12000000))
 			Blank()
 			}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
 		}.width(100.percent).height(100.percent)

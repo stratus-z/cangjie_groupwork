@@ -31,23 +31,14 @@ public func readableStatus(status: String): String {
 public class StatusTag {
 	@Prop var status: String
 	var text: String = ""
-	func build() { Row() { UiText(
-		text: if (this.text.size > 0) { this.text } else { readableStatus(this.status) },
-		size: UI_FONT_SIZE_CAPTION,
-		medium: true,
-		color: statusFontColor(this.status)) }.padding(top: 5, bottom: 5, left: 10, right: 10)
-		.backgroundColor(statusBgColor(this.status)).borderRadius(UI_RADIUS_PILL)
+	func build() { Row() { UiText(text: if (this.text.size > 0) { this.text } else { readableStatus(this.status) }, size: UI_FONT_SIZE_CAPTION, medium: true, color: statusFontColor(this.status)) }.padding(top: 5, bottom: 5, left: 10, right: 10).backgroundColor(statusBgColor(this.status)).borderRadius(UI_RADIUS_PILL)
 	}
 }
 @Component
 public class MoneyText {
 	@Prop var amount: Int64
 	var size: Int64 = UI_FONT_SIZE_MONEY
-	func build() { UiText(
-		text: "￥" + this.amount.toString(),
-		size: this.size,
-		bold: true,
-		color: UI_COLOR_WARNING)
+	func build() { UiText(text: "￥" + this.amount.toString(), size: this.size, bold: true, color: UI_COLOR_WARNING)
 	}
 }
 @Component
@@ -64,14 +55,12 @@ public class UiText {
 	var right: Int64 = 0
 	func build() {
 		if (this.lines > 0) {
-			Text(this.text).fontSize(this.size).fontWeight(
-				if (this.bold) { FontWeight.Bold }
+			Text(this.text).fontSize(this.size).fontWeight(if (this.bold) { FontWeight.Bold }
 				else if (this.medium) { FontWeight.Medium }
 				else { FontWeight.Normal }
 			).fontColor(this.color).maxLines(this.lines).margin(top: this.top, bottom: this.bottom, left: this.left, right: this.right)
 		} else {
-			Text(this.text).fontSize(this.size).fontWeight(
-				if (this.bold) { FontWeight.Bold }
+			Text(this.text).fontSize(this.size).fontWeight(if (this.bold) { FontWeight.Bold }
 				else if (this.medium) { FontWeight.Medium }
 				else { FontWeight.Normal }
 			).fontColor(this.color).margin(top: this.top, bottom: this.bottom, left: this.left, right: this.right)
@@ -85,13 +74,8 @@ public class StatusMessageView {
 	var opacityValue: Float64 = Float64(1)
 	func build() {
 		if (this.message.size > 0) {
-			Row() { UiText(
-				text: this.message,
-				size: UI_FONT_SIZE_HINT,
-				medium: true,
-				color: if (this.isError) { UI_COLOR_DANGER } else { UI_COLOR_SUCCESS }
-			)}.padding(top: 9, bottom: 9, left: 12, right: 12).backgroundColor(
-				if (this.isError) { UI_COLOR_DANGER_SOFT } else { UI_COLOR_SUCCESS_SOFT }
+			Row() { UiText(text: this.message, size: UI_FONT_SIZE_HINT, medium: true, color: if (this.isError) { UI_COLOR_DANGER } else { UI_COLOR_SUCCESS }
+			)}.padding(top: 9, bottom: 9, left: 12, right: 12).backgroundColor(if (this.isError) { UI_COLOR_DANGER_SOFT } else { UI_COLOR_SUCCESS_SOFT }
 			).borderRadius(UI_RADIUS_INPUT).width(92.percent).margin(bottom: 10).opacity(this.opacityValue)
 		}
 	}
@@ -141,13 +125,8 @@ public class SectionCard {
 	var subtitle: String = ""
 	func build() {
 		Column() { UiText(text: this.title, size: UI_FONT_SIZE_SECTION, bold: true)
-		if (this.subtitle.size > 0) { UiText(
-				text: this.subtitle,
-				size: UI_FONT_SIZE_HINT,
-				color: UI_COLOR_TEXT_WEAK, top: 4
-		)}}.alignItems(HorizontalAlign.Start).padding(top: 18, bottom: 18, left: 18, right: 18)
-			.backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10),
-		color: Color(0x0F000000)).width(100.percent)
+		if (this.subtitle.size > 0) { UiText(text: this.subtitle, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 4
+		)}}.alignItems(HorizontalAlign.Start).padding(top: 18, bottom: 18, left: 18, right: 18).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(10), color: Color(0x0F000000)).width(100.percent)
 	}
 }
 @Component
@@ -164,8 +143,7 @@ public class PageHero {
 			}.alignItems(HorizontalAlign.Start)
 			Blank()
 			if (this.tagText.size > 0) { StatusTag(status: this.tagStatus, text: this.tagText)}
-		}.width(100.percent) }.width(92.percent).padding(top: 22, bottom: 22, left: 18, right: 18).borderRadius(24)
-		.backgroundColor(UI_COLOR_PRIMARY).margin(top: 18, bottom: 16).shadow(radius: Float64(18), color: Color(0x242F6BFF))
+		}.width(100.percent) }.width(92.percent).padding(top: 22, bottom: 22, left: 18, right: 18).borderRadius(24).backgroundColor(UI_COLOR_PRIMARY).margin(top: 18, bottom: 16).shadow(radius: Float64(18), color: Color(0x242F6BFF))
 	}
 }
 @Component
@@ -177,9 +155,7 @@ public class EmptyStateView {
 		Column() {
 			UiText(text: "暂无内容", size: UI_FONT_SIZE_SECTION, bold: true)
 			UiText(text: this.text, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK, top: 6)
-			if (this.actionText.size > 0) { AppButton(
-				text: this.actionText, bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY,
-				heightValue: 36, marginTop: 16, onClick: this.onAction
+			if (this.actionText.size > 0) { AppButton(text: this.actionText, bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, heightValue: 36, marginTop: 16, onClick: this.onAction
 			)}
 		}.width(100.percent).padding(top: 48, bottom: 48, left: 20, right: 20)
 	}
@@ -197,15 +173,12 @@ public class FilterChip {
 	var onTypeChange: (String) -> Unit
 	func build() {
 		Row() {
-			Text(this.label).fontSize(UI_FONT_SIZE_HINT).fontWeight(
-				if (this.selectedType == this.value) { FontWeight.Bold }
+			Text(this.label).fontSize(UI_FONT_SIZE_HINT).fontWeight(if (this.selectedType == this.value) { FontWeight.Bold }
 				else { FontWeight.Normal }
-			).fontColor(
-				if (this.selectedType == this.value) { UI_COLOR_PRIMARY }
+			).fontColor(if (this.selectedType == this.value) { UI_COLOR_PRIMARY }
 				else { UI_COLOR_TEXT_SECONDARY }
 			)
-		}.height(34).padding(left: 13, right: 13).backgroundColor(
-			if (this.selectedType == this.value) { UI_COLOR_PRIMARY_SOFT }
+		}.height(34).padding(left: 13, right: 13).backgroundColor(if (this.selectedType == this.value) { UI_COLOR_PRIMARY_SOFT }
 			else { UI_COLOR_CARD_BG }
 		).borderRadius(UI_RADIUS_PILL).onClick({ _: ClickEvent => this.onTypeChange(this.value) }) }
 }
@@ -285,13 +258,11 @@ public class ActionBar {
 	func build() {
 		Row() {
 			if (this.secondaryText.size > 0) {
-				AppButton(text: this.secondaryText, bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY,
-				heightValue: 46, radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10, onClick: this.onSecondary)
+				AppButton(text: this.secondaryText, bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_PRIMARY, heightValue: 46, radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10, onClick: this.onSecondary)
 			}
 			AppButton(text: this.primaryText, bg:
 				if (this.enabled) { UI_COLOR_PRIMARY }
-				else { UI_COLOR_MUTED_BUTTON },
-			heightValue: 46, radius: UI_RADIUS_BUTTON, weight: 1, enabled: this.enabled, onClick: this.onPrimary)
+				else { UI_COLOR_MUTED_BUTTON }, heightValue: 46, radius: UI_RADIUS_BUTTON, weight: 1, enabled: this.enabled, onClick: this.onPrimary)
 		}.width(100.percent).padding(top: 12, bottom: 12, left: 16, right: 16).backgroundColor(Color(0xFAFFFFFF))
 	}
 }
@@ -312,24 +283,16 @@ public class AppButton {
 	var onClick: () -> Unit
 	func build() {
 		if (this.weight > 0) {
-			Button(this.text).height(this.heightValue).layoutWeight(this.weight).borderRadius(this.radius)
-				.backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(
-					top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
+			Button(this.text).height(this.heightValue).layoutWeight(this.weight).borderRadius(this.radius).backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
 				).onClick({ _: ClickEvent => this.onClick() })
 		} else if (this.percentWidth > 0) {
-			Button(this.text).width(this.percentWidth.percent).height(this.heightValue).borderRadius(this.radius)
-				.backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(
-					top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
+			Button(this.text).width(this.percentWidth.percent).height(this.heightValue).borderRadius(this.radius).backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
 				).onClick({ _: ClickEvent => this.onClick() })
 		} else if (this.widthValue > 0) {
-			Button(this.text).width(this.widthValue).height(this.heightValue).borderRadius(this.radius)
-				.backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(
-					top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
+			Button(this.text).width(this.widthValue).height(this.heightValue).borderRadius(this.radius).backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
 				).onClick({ _: ClickEvent => this.onClick() })
 		} else {
-			Button(this.text).height(this.heightValue).borderRadius(this.radius)
-				.backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(
-					top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
+			Button(this.text).height(this.heightValue).borderRadius(this.radius).backgroundColor(this.bg).fontColor(this.fg).enabled(this.enabled).margin(top: this.marginTop, right: this.marginRight, bottom: this.marginBottom
 				).onClick({ _: ClickEvent => this.onClick() })
 		}
 	}
@@ -352,13 +315,10 @@ public class ConfirmDialog {
 					UiText(text: this.title, size: UI_FONT_SIZE_SECTION, bold: true)
 					UiText(text: this.message, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, top: 8, bottom: 18)
 					Row() {
-						AppButton(text: "取消", bg: UI_COLOR_SURFACE_SOFT, fg: UI_COLOR_TEXT_SECONDARY, heightValue: 40,
-							radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10, onClick: this.onCancel)
-						AppButton(text: this.confirmText, bg: UI_COLOR_DANGER, heightValue: 40,
-							radius: UI_RADIUS_BUTTON, weight: 1, onClick: this.onConfirm)
+						AppButton(text: "取消", bg: UI_COLOR_SURFACE_SOFT, fg: UI_COLOR_TEXT_SECONDARY, heightValue: 40, radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10, onClick: this.onCancel)
+						AppButton(text: this.confirmText, bg: UI_COLOR_DANGER, heightValue: 40, radius: UI_RADIUS_BUTTON, weight: 1, onClick: this.onConfirm)
 					}.width(100.percent)
-				}.width(84.percent).padding(20).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD)
-				.shadow(radius: Float64(18), color: Color(0x26000000))
+				}.width(84.percent).padding(20).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD).shadow(radius: Float64(18), color: Color(0x26000000))
 			}.width(100.percent).height(100.percent)
 		}
 	}
@@ -373,8 +333,7 @@ public class CommonTextInput {
 	func build() {
 		Column() {
 			UiText(text: this.label, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_SECONDARY, bottom: 6)
-			TextInput(placeholder: this.placeholderText, text: this.textValue).height(46)
-				.backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).onChange({
+			TextInput(placeholder: this.placeholderText, text: this.textValue).height(46).backgroundColor(UI_COLOR_SURFACE_SOFT).borderRadius(UI_RADIUS_INPUT).onChange({
 					val: String => this.onTextChange(val)
 				}).margin(bottom: 14)
 		}.width(100.percent)
@@ -388,8 +347,7 @@ public class PageHeaderView {
 	var onRefresh: () -> Unit
 	func build() {
 		Row() {
-			AppButton(text: "←", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_TEXT_SECONDARY, heightValue: 36,
-				marginRight: 12, onClick: this.onBack)
+			AppButton(text: "←", bg: UI_COLOR_PRIMARY_SOFT, fg: UI_COLOR_TEXT_SECONDARY, heightValue: 36, marginRight: 12, onClick: this.onBack)
 			Column() {
 				UiText(text: this.title, size: UI_FONT_SIZE_TITLE, bold: true)
 				UiText(text: this.subtitle, size: UI_FONT_SIZE_CAPTION, color: UI_COLOR_TEXT_WEAK, top: 2)

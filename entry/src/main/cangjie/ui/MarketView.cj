@@ -1,4 +1,4 @@
-﻿package ohos_app_cangjie_entry.ui
+package ohos_app_cangjie_entry.ui
 import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*
@@ -71,8 +71,7 @@ public class MarketView {
 		if (userName.size == 0) { return }
 		for (job in this.jobs) {
 			if (job.id == jobId && findApplication(job, userName).isNone()) {
-				job.applications.add(Application(userName, contactInfo: contact,
-					status: ApplicationStatus.pending, applyMessage: applyMessage))
+				job.applications.add(Application(userName, contactInfo: contact, status: ApplicationStatus.pending, applyMessage: applyMessage))
 				this.refreshTick++
 				return
 			}
@@ -92,16 +91,10 @@ public class MarketView {
 			Column() {
 			if (this.selectedJob.isSome()) {
 				if (isPublisher(this.selectedJob.getOrThrow(), this.service.getCurrentUserName())) {
-					JobManageView(
-						job: this.selectedJob.getOrThrow(), service: this.service,
-						onBack: { => this.selectedJob = None },
-						onRefresh: { => this.onGlobalRefresh() }
+					JobManageView(job: this.selectedJob.getOrThrow(), service: this.service, onBack: { => this.selectedJob = None }, onRefresh: { => this.onGlobalRefresh() }
 					)
 				} else {
-					JobDetailView(
-						job: this.selectedJob.getOrThrow(), currentUserName: this.service.getCurrentUserName(),
-						onBack: { => this.selectedJob = None },
-						onApply: { id: Int64, contact: String, applyMessage: String => this.handleApply(id, contact, applyMessage) }
+					JobDetailView(job: this.selectedJob.getOrThrow(), currentUserName: this.service.getCurrentUserName(), onBack: { => this.selectedJob = None }, onApply: { id: Int64, contact: String, applyMessage: String => this.handleApply(id, contact, applyMessage) }
 					)
 				}
 			} else {
@@ -116,8 +109,7 @@ public class MarketView {
 							} else {
 								List(space: 14) {
 									ForEach(this.jobs, itemGenerator: { job: Job, index: Int64 =>
-										ListItem() { TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),
-											refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) })
+										ListItem() { TaskCard(job: job, currentUserName: this.service.getCurrentUserName(), refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) })
 										}
 									})
 									ListItem() { ListSpacer() }

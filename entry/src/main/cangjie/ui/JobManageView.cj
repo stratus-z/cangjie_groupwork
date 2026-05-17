@@ -72,9 +72,7 @@ public class JobManageView {
 	private func reviewKey(index: Int64, name: String, status: String): String {
 		return index.toString() + ":" + name + ":" + status + ":" + this.refreshTick.toString()
 	}
-	private func applyReviewSnapshot(keys: ArrayList<String>, names: ArrayList<String>, contacts: ArrayList<String>,
-		statuses: ArrayList<String>, messages: ArrayList<String>, appliedTimes: ArrayList<String>,
-		pendingCount: Int64, approvedCount: Int64
+	private func applyReviewSnapshot(keys: ArrayList<String>, names: ArrayList<String>, contacts: ArrayList<String>, statuses: ArrayList<String>, messages: ArrayList<String>, appliedTimes: ArrayList<String>, pendingCount: Int64, approvedCount: Int64
 	): Unit {
 		this.reviewKeys = keys; this.reviewNames = names; this.reviewContacts = contacts; this.reviewStatuses = statuses
 		this.reviewMessages = messages; this.reviewAppliedTimes = appliedTimes; this.pendingReviewText = pendingCount.toString()
@@ -221,24 +219,13 @@ public class JobManageView {
 				Refresh(RefreshOptions(refreshing: this.isRefreshing)) {
 					Column() {
 						Row() {
-							ReviewStatCard(renderKey: this.statRenderKey + "-pending", label: "待审核",
-								value: this.pendingReviewText, accent: UI_COLOR_WARNING)
-							ReviewStatCard(renderKey: this.statRenderKey + "-approved", label: "已通过",
-								value: this.approvedReviewText, accent: UI_COLOR_SUCCESS)
+							ReviewStatCard(renderKey: this.statRenderKey + "-pending", label: "待审核", value: this.pendingReviewText, accent: UI_COLOR_WARNING)
+							ReviewStatCard(renderKey: this.statRenderKey + "-approved", label: "已通过", value: this.approvedReviewText, accent: UI_COLOR_SUCCESS)
 						}.width(92.percent).margin(bottom: 14)
 						List(space: 12) {
 							ForEach(this.reviewKeys, itemGenerator: { rowKey: String, idx: Int64 =>
 								ListItem() {
-									ApplicationReviewCard(
-										renderKey: rowKey,
-										name: this.reviewNameAt(idx),
-										contactInfo: this.reviewContactAt(idx),
-										status: this.reviewStatusAt(idx),
-										applyMessage: this.reviewMessageAt(idx),
-										appliedAt: this.reviewAppliedAt(idx),
-										busy: this.actingApplicantName == this.reviewNameAt(idx),
-										onApprove: { name: String, status: String => this.handleApprove(name, status) },
-										onReject: { name: String, status: String => this.handleReject(name, status) }
+									ApplicationReviewCard(renderKey: rowKey, name: this.reviewNameAt(idx), contactInfo: this.reviewContactAt(idx), status: this.reviewStatusAt(idx), applyMessage: this.reviewMessageAt(idx), appliedAt: this.reviewAppliedAt(idx), busy: this.actingApplicantName == this.reviewNameAt(idx), onApprove: { name: String, status: String => this.handleApprove(name, status) }, onReject: { name: String, status: String => this.handleReject(name, status) }
 									)
 								}
 							})
@@ -261,8 +248,7 @@ class ReviewStatCard {
 			Text(this.renderKey).height(0).opacity(Float64(0))
 			UiText(text: this.label, size: UI_FONT_SIZE_HINT, color: UI_COLOR_TEXT_WEAK)
 			UiText(text: this.value, size: 24, bold: true, color: this.accent, top: 8)
-		}.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG)
-		.borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)).layoutWeight(1)
+		}.alignItems(HorizontalAlign.Start).padding(16).backgroundColor(UI_COLOR_CARD_BG).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0B000000)).layoutWeight(1)
 	}
 }
 @Component
@@ -292,14 +278,11 @@ class ApplicationReviewCard {
 				StatusTag(status: this.status)
 				Blank()
 				if (this.status == ApplicationStatus.pending) {
-					AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, enabled: !this.busy,
-						marginRight: 8, onClick: { => this.onReject(this.name, this.status) })
-					AppButton(text: if (this.busy) { "处理中" } else { "通过" }, bg: UI_COLOR_ACCENT,
-						enabled: !this.busy, onClick: { => this.onApprove(this.name, this.status) })
+					AppButton(text: "拒绝", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, enabled: !this.busy, marginRight: 8, onClick: { => this.onReject(this.name, this.status) })
+					AppButton(text: if (this.busy) { "处理中" } else { "通过" }, bg: UI_COLOR_ACCENT, enabled: !this.busy, onClick: { => this.onApprove(this.name, this.status) })
 				}
 			}.width(100.percent).margin(top: 14)
-		}.alignItems(HorizontalAlign.Start).width(100.percent).padding(16).backgroundColor(
-			if (this.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT }
+		}.alignItems(HorizontalAlign.Start).width(100.percent).padding(16).backgroundColor(if (this.status == ApplicationStatus.approved) { UI_COLOR_SUCCESS_SOFT }
 			else { UI_COLOR_CARD_BG }
 		).borderRadius(UI_RADIUS_CARD_SMALL).shadow(radius: Float64(8), color: Color(0x0D000000))
 	}

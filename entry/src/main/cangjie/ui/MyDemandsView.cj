@@ -1,4 +1,4 @@
-﻿package ohos_app_cangjie_entry.ui
+package ohos_app_cangjie_entry.ui
 import ohos.base.*
 import ohos.arkui.component.*
 import ohos.arkui.state_management.*
@@ -74,17 +74,12 @@ public class MyDemandsView {
 		Stack(alignContent: Alignment.Center) {
 			Column() {
 				if (this.selectedJob.isSome()) {
-					JobManageView(
-						job: this.selectedJob.getOrThrow(), service: this.service,
-						onBack: { => this.selectedJob = None },
-						onRefresh: { => this.onGlobalRefresh() }
+					JobManageView(job: this.selectedJob.getOrThrow(), service: this.service, onBack: { => this.selectedJob = None }, onRefresh: { => this.onGlobalRefresh() }
 					)
 				} else {
 					PageHero(title: "我的发布", subtitle: "管理任务与报名审核", tagStatus: TaskStatus.reviewing, tagText: "发布者")
 					Column() {
-						StatusFilterBar(
-							selectedStatus: this.selectedStatus,
-							onStatusChange: { value => this.selectedStatus = value; this.applyFilter() }
+						StatusFilterBar(selectedStatus: this.selectedStatus, onStatusChange: { value => this.selectedStatus = value; this.applyFilter() }
 						)
 					}.width(92.percent)
 					StatusMessageView(message: this.message, isError: this.isError, opacityValue: this.messageOpacity)
@@ -97,17 +92,12 @@ public class MyDemandsView {
 								List(space: 14) {
 									ForEach(this.visibleJobs, itemGenerator: { job: Job, index: Int64 =>
 										ListItem() { Column() {
-											TaskCard(job: job, currentUserName: this.service.getCurrentUserName(),
-												refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) }
+											TaskCard(job: job, currentUserName: this.service.getCurrentUserName(), refreshTick: this.refreshTick, onCardClick: { => this.selectedJob = Some(job) }
 											)
 											Row() {
-												AppButton(text: "审核报名", bg: UI_COLOR_PRIMARY, heightValue: 38,
-													radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10,
-													onClick: { => this.selectedJob = Some(job) }
+												AppButton(text: "审核报名", bg: UI_COLOR_PRIMARY, heightValue: 38, radius: UI_RADIUS_BUTTON, weight: 1, marginRight: 10, onClick: { => this.selectedJob = Some(job) }
 												)
-												AppButton(text: "关闭", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER,
-													heightValue: 38, radius: UI_RADIUS_BUTTON, widthValue: 88,
-													onClick: { => this.requestDelete(job.id) }
+												AppButton(text: "关闭", bg: UI_COLOR_DANGER_SOFT, fg: UI_COLOR_DANGER, heightValue: 38, radius: UI_RADIUS_BUTTON, widthValue: 88, onClick: { => this.requestDelete(job.id) }
 												)
 											}.width(100.percent).margin(top: 8)
 										}}
@@ -119,9 +109,7 @@ public class MyDemandsView {
 					}.onRefreshing({ => this.startManualRefresh() }).width(100.percent).layoutWeight(1)
 				}
 			}.width(100.percent).height(100.percent).backgroundColor(UI_COLOR_PAGE_BG)
-			ConfirmDialog(
-				visible: this.showDeleteDialog, title: "确认关闭任务？", message: "关闭后将从列表中移除，已报名同学会失去该任务入口。",
-				confirmText: "关闭", onConfirm: { => this.confirmDelete() }, onCancel: { => this.showDeleteDialog = false }
+			ConfirmDialog(visible: this.showDeleteDialog, title: "确认关闭任务？", message: "关闭后将从列表中移除，已报名同学会失去该任务入口。", confirmText: "关闭", onConfirm: { => this.confirmDelete() }, onCancel: { => this.showDeleteDialog = false }
 			)
 		}.width(100.percent).height(100.percent)
 	}

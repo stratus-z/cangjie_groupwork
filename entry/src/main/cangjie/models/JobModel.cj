@@ -61,9 +61,7 @@ public class Job {
 	public var applications: ArrayList<Application>
 	public var totalQuota: Int64
 	public var recruited: Int64
-	public init(id: Int64, title: String, salary: Int64, desc: String, publisherName: String, contactInfo!: String = "",
-		location!: String = "", workingTime!: String = "", totalQuota!: Int64 = 1, taskType!: String = TaskType.partTime,
-		deadline!: String = "", remark!: String = "", createdAt!: String = "", status!: String = TaskStatus.recruiting) {
+	public init(id: Int64, title: String, salary: Int64, desc: String, publisherName: String, contactInfo!: String = "", location!: String = "", workingTime!: String = "", totalQuota!: Int64 = 1, taskType!: String = TaskType.partTime, deadline!: String = "", remark!: String = "", createdAt!: String = "", status!: String = TaskStatus.recruiting) {
 		this.id = id; this.title = title; this.salary = salary; this.desc = desc;
 		this.publisherName = publisherName; this.contactInfo = contactInfo; this.location = location;
 		this.workingTime = workingTime; this.taskType = taskType; this.deadline = deadline;

@@ -147,40 +147,25 @@ class MainIndex {
 				Column() {
 					Column() {
 						if (this.showPublishComposer) {
-							PublishView(
-								onPublish: {
-									title: String, taskType: String, salary: Int64, desc: String, contactInfo: String,
-									location: String, workingTime: String, deadline: String, quota: Int64, remark: String =>
-									this.backendService.publishTask(title, taskType, salary, desc, contactInfo,
-										location, workingTime, deadline, quota, remark, { success: Bool =>
+							PublishView(onPublish: {
+									title: String, taskType: String, salary: Int64, desc: String, contactInfo: String, location: String, workingTime: String, deadline: String, quota: Int64, remark: String =>
+									this.backendService.publishTask(title, taskType, salary, desc, contactInfo, location, workingTime, deadline, quota, remark, { success: Bool =>
 										if (success) { this.finishPublishSuccess() }
 										else { this.pushRealtimeNotice(this.backendService.getLastError()) }
 									})
-								},
-								onCancel: { => this.showPublishComposer = false }
+								}, onCancel: { => this.showPublishComposer = false }
 							)
 						} else if (this.currentIndex == 0) {
-							MarketView(
-								service: this.backendService,
-								globalRefreshCounter: this.globalRefreshCounter,
-								onGlobalRefresh: { => this.notifyGlobalRefresh() }
+							MarketView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter, onGlobalRefresh: { => this.notifyGlobalRefresh() }
 							)
 						} else if (this.currentIndex == 1) {
-							MyDemandsView(
-								service: this.backendService,
-								globalRefreshCounter: this.globalRefreshCounter,
-								onGlobalRefresh: { => this.notifyGlobalRefresh() }
+							MyDemandsView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter, onGlobalRefresh: { => this.notifyGlobalRefresh() }
 							)
 						} else if (this.currentIndex == 2) {
-							AppliedDemandsView(
-								service: this.backendService,
-								globalRefreshCounter: this.globalRefreshCounter
+							AppliedDemandsView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter
 							)
 						} else {
-							ProfileView(
-								service: this.backendService,
-								globalRefreshCounter: this.globalRefreshCounter,
-								onLogout: { =>
+							ProfileView(service: this.backendService, globalRefreshCounter: this.globalRefreshCounter, onLogout: { =>
 									this.isLogged = false; this.currentIndex = 0; this.showPublishComposer = false
 									this.pendingApplicationCount = 0; this.applicationUpdateBadgeCount = 0
 									this.jobsSnapshot = ""; this.myApplicationSnapshot = ""; this.clearNotice()
@@ -194,29 +179,22 @@ class MainIndex {
 							BottomTabItem(index: 0, title: "首页", currentIndex: this.currentIndex, badgeCount: 0, onSelect: {
 								index => this.switchTab(index)
 							})
-							BottomTabItem(index: 1, title: "发布", currentIndex: this.currentIndex,
-								badgeCount: this.pendingApplicationCount, onSelect: { index => this.switchTab(index) }
+							BottomTabItem(index: 1, title: "发布", currentIndex: this.currentIndex, badgeCount: this.pendingApplicationCount, onSelect: { index => this.switchTab(index) }
 							)
 							Column() {
-								Button("+").width(54).height(54).borderRadius(27).fontSize(28).fontWeight(FontWeight.Bold)
-								.backgroundColor(UI_COLOR_PRIMARY).fontColor(Color(0xFFFFFFFF))
-									.shadow(radius: Float64(10), color: Color(0x2A2F6BFF)).onClick({
+								Button("+").width(54).height(54).borderRadius(27).fontSize(28).fontWeight(FontWeight.Bold).backgroundColor(UI_COLOR_PRIMARY).fontColor(Color(0xFFFFFFFF)).shadow(radius: Float64(10), color: Color(0x2A2F6BFF)).onClick({
 										_: ClickEvent => this.openPublishComposer()
 									})
 							}.width(70).height(68).alignItems(HorizontalAlign.Center).justifyContent(FlexAlign.Center)
-							BottomTabItem(index: 2, title: "报名", currentIndex: this.currentIndex,
-								badgeCount: this.applicationUpdateBadgeCount, onSelect: { index => this.switchTab(index) })
-							BottomTabItem(index: 3, title: "我的", currentIndex: this.currentIndex,
-								badgeCount: 0, onSelect: { index => this.switchTab(index) })
-						}.width(100.percent).height(72).padding(left: 8, right: 8).backgroundColor(Color(0xFFFFFFFF))
-						.shadow(radius: Float64(8), color: Color(0x10000000))
+							BottomTabItem(index: 2, title: "报名", currentIndex: this.currentIndex, badgeCount: this.applicationUpdateBadgeCount, onSelect: { index => this.switchTab(index) })
+							BottomTabItem(index: 3, title: "我的", currentIndex: this.currentIndex, badgeCount: 0, onSelect: { index => this.switchTab(index) })
+						}.width(100.percent).height(72).padding(left: 8, right: 8).backgroundColor(Color(0xFFFFFFFF)).shadow(radius: Float64(8), color: Color(0x10000000))
 					}
 				}.width(100.percent).height(100.percent)
 				if (this.realtimeNotice.size > 0) {
 					Column() {
 						StatusMessageView(message: this.realtimeNotice, isError: true, opacityValue: this.noticeOpacity())
-					}.width(100.percent).alignItems(HorizontalAlign.Center).margin(
-						bottom: if (this.showPublishComposer) { 12 } else { 78 }
+					}.width(100.percent).alignItems(HorizontalAlign.Center).margin(bottom: if (this.showPublishComposer) { 12 } else { 78 }
 						).onClick({ _: ClickEvent => this.clearNotice()})
 				}
 			}.width(100.percent).height(100.percent)
@@ -233,22 +211,16 @@ class BottomTabItem {
 	func build() {
 		Stack(alignContent: Alignment.TopEnd) {
 			Column() {
-				Text(this.title).fontSize(UI_FONT_SIZE_CAPTION)
-					.fontWeight(
-						if (this.currentIndex == this.index) { FontWeight.Bold }
+				Text(this.title).fontSize(UI_FONT_SIZE_CAPTION).fontWeight(if (this.currentIndex == this.index) { FontWeight.Bold }
 						else { FontWeight.Normal }
-					)
-					.fontColor(
-						if (this.currentIndex == this.index) { UI_COLOR_PRIMARY }
+					).fontColor(if (this.currentIndex == this.index) { UI_COLOR_PRIMARY }
 						else { UI_COLOR_TEXT_SECONDARY }
 					)
 			}.width(100.percent).height(68).justifyContent(FlexAlign.Center)
 			if (this.badgeCount > 0) {
 				Row() {
-					Text(if (this.badgeCount > 99) { "99+" } else { this.badgeCount.toString() }).fontSize(10)
-					.fontColor(Color(0xFFFFFFFF)).fontWeight(FontWeight.Bold)
-				}.height(18).padding(left: 6, right: 6).backgroundColor(UI_COLOR_DANGER).borderRadius(UI_RADIUS_PILL)
-				.margin(top: 8, right: 8)
+					Text(if (this.badgeCount > 99) { "99+" } else { this.badgeCount.toString() }).fontSize(10).fontColor(Color(0xFFFFFFFF)).fontWeight(FontWeight.Bold)
+				}.height(18).padding(left: 6, right: 6).backgroundColor(UI_COLOR_DANGER).borderRadius(UI_RADIUS_PILL).margin(top: 8, right: 8)
 			}
 		}.layoutWeight(1).height(68).onClick({ _: ClickEvent => this.onSelect(this.index) })
 	}

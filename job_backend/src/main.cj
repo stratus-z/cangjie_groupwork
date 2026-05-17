@@ -43,11 +43,7 @@ func statusCode(status: String): UInt16 {
 	return 500
 }
 func respond(ctx: HttpContext, status: String, body: String): Unit {
-	ctx.responseBuilder
-		.status(statusCode(status))
-		.header("Access-Control-Allow-Origin", "*")
-		.header("Content-Type", "text/plain")
-		.body(body)
+	ctx.responseBuilder .status(statusCode(status)).header("Access-Control-Allow-Origin", "*").header("Content-Type", "text/plain").body(body)
 }
 func handleApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, String>, String) -> (String, String)): Unit {
 	if (ctx.request.method != expectedMethod) {
@@ -82,10 +78,7 @@ main() {
 	nextJobId += 1
 	jobs.add(Job(nextJobId, "代码家教", 200, "辅导Cangjie编程", "admin", "13800138002", "线上", "周末", 1))
 	nextJobId += 1
-	let server = ServerBuilder()
-		.addr("0.0.0.0")
-		.port(8080)
-		.build()
+	let server = ServerBuilder().addr("0.0.0.0").port(8080).build()
 	server.distributor.register("/api/register", { ctx => handleBodyOnlyApi(ctx, "POST", register) })
 	server.distributor.register("/api/login", { ctx => handleBodyOnlyApi(ctx, "POST", login) })
 	server.distributor.register("/api/currentUser", { ctx => handleHeaderOnlyApi(ctx, "GET", currentUser) })
@@ -101,7 +94,6 @@ main() {
 	server.distributor.register("/api/decideApplication", { ctx => handleApi(ctx, "POST", decideApplication) })
 	server.distributor.register("/api/removeJob", { ctx => handleApi(ctx, "POST", removeJob) })
 	server.distributor.register("/api/publishJob", { ctx => handleApi(ctx, "POST", publishJob) })
-
 	println("Backend is running at http://127.0.0.1:8080")
 	server.serve()
 }
