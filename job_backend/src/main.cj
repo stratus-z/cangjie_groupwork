@@ -54,7 +54,6 @@ func handleApi(ctx: HttpContext, expectedMethod: String, api: (HashMap<String, S
 		respond(ctx, "404 Not Found", "{\"message\": \"api not found\"}")
 		return
 	}
-
 	var status = ""
 	var respBody = ""
 	mtx.lock()
@@ -87,7 +86,6 @@ main() {
 		.addr("0.0.0.0")
 		.port(8080)
 		.build()
-
 	server.distributor.register("/api/register", { ctx => handleBodyOnlyApi(ctx, "POST", register) })
 	server.distributor.register("/api/login", { ctx => handleBodyOnlyApi(ctx, "POST", login) })
 	server.distributor.register("/api/currentUser", { ctx => handleHeaderOnlyApi(ctx, "GET", currentUser) })

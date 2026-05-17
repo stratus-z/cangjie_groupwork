@@ -4,7 +4,6 @@ public class User {
 	public var name: String
 	public var password: String
 	public var totalIncome: Int64 = 0
-
 	public init(name: String, password!: String = "") {
 		this.name = name
 		this.password = password
@@ -16,7 +15,6 @@ public class Application {
 	public var status: String
 	public var applyMessage: String
 	public var appliedAt: String
-
 	public init(name: String, contactInfo: String, status!: String = "pending", applyMessage!: String = "", appliedAt!: String = "刚刚") {
 		this.name = name
 		this.contactInfo = contactInfo
